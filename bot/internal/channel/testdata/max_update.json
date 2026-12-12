@@ -1,0 +1,19 @@
+{
+  "update_type": "message_created",
+  "timestamp": 1720000000000,
+  "message": {
+    "sender": {
+      "user_id": 9001,
+      "name": "Test"
+    },
+    "recipient": {
+      "chat_id": 4242,
+      "chat_type": "dialog"
+    },
+    "body": {
+      "mid": "mid.1",
+      "seq": 1,
+      "text": "Ошибка 789 в Windows"
+    }
+  }
+}

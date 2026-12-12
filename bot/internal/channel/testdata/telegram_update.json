@@ -1,0 +1,18 @@
+{
+  "update_id": 10001,
+  "message": {
+    "message_id": 44,
+    "from": {
+      "id": 777001,
+      "is_bot": false,
+      "first_name": "Test",
+      "language_code": "ru"
+    },
+    "chat": {
+      "id": 777001,
+      "type": "private"
+    },
+    "date": 1720000000,
+    "text": "Ошибка 789 в Windows"
+  }
+}

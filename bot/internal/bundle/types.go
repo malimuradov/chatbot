@@ -95,28 +95,28 @@ type CrossLingualConfig struct {
 
 // RetrievalConfig is the retrieval parameter block.
 type RetrievalConfig struct {
-	TopK                int               `json:"top_k"`
-	CandidateK          int               `json:"candidate_k"`
-	MinScore            float64           `json:"min_score"`
-	ConfidenceThreshold float64           `json:"confidence_threshold"`
-	Fusion              FusionConfig      `json:"fusion"`
-	Reranker            RerankerConfig    `json:"reranker"`
+	TopK                int                `json:"top_k"`
+	CandidateK          int                `json:"candidate_k"`
+	MinScore            float64            `json:"min_score"`
+	ConfidenceThreshold float64            `json:"confidence_threshold"`
+	Fusion              FusionConfig       `json:"fusion"`
+	Reranker            RerankerConfig     `json:"reranker"`
 	CrossLingual        CrossLingualConfig `json:"cross_lingual"`
-	BM25                BM25Config        `json:"bm25"`
-	Vector              VectorConfig      `json:"vector"`
+	BM25                BM25Config         `json:"bm25"`
+	Vector              VectorConfig       `json:"vector"`
 }
 
 // AnswerConfig is the grounded-answer parameter block.
 type AnswerConfig struct {
-	Temperature      float64             `json:"temperature"`
-	MaxTokens        int                 `json:"max_tokens"`
-	MaxContextChunks int                 `json:"max_context_chunks"`
-	ContextCharBudget int                `json:"context_char_budget"`
-	HistoryTurns     int                 `json:"history_turns"`
-	CitationStyle    string              `json:"citation_style"`
-	PromptVersion    string              `json:"prompt_version"`
-	SystemPrompts    map[string]string   `json:"system_prompts"`
-	RefusalMarkers   map[string][]string `json:"refusal_markers"`
+	Temperature       float64             `json:"temperature"`
+	MaxTokens         int                 `json:"max_tokens"`
+	MaxContextChunks  int                 `json:"max_context_chunks"`
+	ContextCharBudget int                 `json:"context_char_budget"`
+	HistoryTurns      int                 `json:"history_turns"`
+	CitationStyle     string              `json:"citation_style"`
+	PromptVersion     string              `json:"prompt_version"`
+	SystemPrompts     map[string]string   `json:"system_prompts"`
+	RefusalMarkers    map[string][]string `json:"refusal_markers"`
 }
 
 // ModelConfig names an OpenAI-compatible chat model. Credentials are env-only.
@@ -173,9 +173,9 @@ type FlowRoutingConfig struct {
 
 // FlowTrigger holds localized routing signals.
 type FlowTrigger struct {
-	Keywords      map[string][]string `json:"keywords"`
-	Phrases       map[string][]string `json:"phrases"`
-	EmbeddingQuery map[string]string  `json:"embedding_query"`
+	Keywords       map[string][]string `json:"keywords"`
+	Phrases        map[string][]string `json:"phrases"`
+	EmbeddingQuery map[string]string   `json:"embedding_query"`
 }
 
 // FlowOption is one answer button.
@@ -221,21 +221,21 @@ type SectionInfo struct {
 
 // Manifest is the JSON header of a bundle.
 type Manifest struct {
-	SchemaVersion   int               `json:"schema_version"`
-	Format          string            `json:"format"`
-	Bundle          BuildInfo         `json:"bundle"`
-	Languages       []string          `json:"languages"`
-	DefaultLanguage string            `json:"default_language"`
-	Docs            []Doc             `json:"docs"`
-	Chunks          []Chunk           `json:"chunks"`
-	Retrieval       RetrievalConfig   `json:"retrieval"`
-	Answer          AnswerConfig      `json:"answer"`
-	Models          ModelsConfig      `json:"models"`
-	Cache           CacheConfig       `json:"cache"`
-	FlowRouting     FlowRoutingConfig `json:"flow_routing"`
+	SchemaVersion   int                          `json:"schema_version"`
+	Format          string                       `json:"format"`
+	Bundle          BuildInfo                    `json:"bundle"`
+	Languages       []string                     `json:"languages"`
+	DefaultLanguage string                       `json:"default_language"`
+	Docs            []Doc                        `json:"docs"`
+	Chunks          []Chunk                      `json:"chunks"`
+	Retrieval       RetrievalConfig              `json:"retrieval"`
+	Answer          AnswerConfig                 `json:"answer"`
+	Models          ModelsConfig                 `json:"models"`
+	Cache           CacheConfig                  `json:"cache"`
+	FlowRouting     FlowRoutingConfig            `json:"flow_routing"`
 	UI              map[string]map[string]string `json:"ui"`
-	Flows           []Flow            `json:"flows"`
-	Sections        []SectionInfo     `json:"sections"`
+	Flows           []Flow                       `json:"flows"`
+	Sections        []SectionInfo                `json:"sections"`
 }
 
 // Prompt returns the system prompt for lang with default-language and English

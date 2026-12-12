@@ -1,4 +1,4 @@
-﻿"""Studio configuration: YAML + environment overrides, validated on load.
+"""Studio configuration: YAML + environment overrides, validated on load.
 
 The studio config is *not* the runtime config. It produces the bundle, which
 embeds the runtime defaults (retrieval, answer, models, cache, flow routing,

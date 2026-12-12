@@ -7,8 +7,13 @@ endif
 
 STUDIO := uv run --project studio
 BUILD := build
-BOT_SRC := ./bot/cmd/bot
-MOCK_SRC := ./bot/cmd/mockllm
+BOT_SRC := ./cmd/bot
+MOCK_SRC := ./cmd/mockllm
+ifeq ($(OS),Windows_NT)
+BIN_EXT := .exe
+else
+BIN_EXT :=
+endif
 LABELS := examples/fixtures/judge_calibration.jsonl
 
 .PHONY: help setup build demo test test-studio test-bot bench bench-data bundle \
@@ -22,8 +27,8 @@ setup:
 	uv sync --project studio
 
 build:
-	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot $(BOT_SRC)
-	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/mockllm $(MOCK_SRC)
+	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot$(BIN_EXT) $(BOT_SRC)
+	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/mockllm$(BIN_EXT) $(MOCK_SRC)
 
 bundle:
 	$(STUDIO) studio build --config studio.example.yaml --out $(BUILD)/bundle.reab
@@ -44,7 +49,7 @@ demo:
 	$(STUDIO) python -m studio.demo
 
 run: build
-	$(BUILD)/chatbot -config $${BOT_CONFIG_PATH:-bot.yaml}
+	$(BUILD)/chatbot$(BIN_EXT) -config $${BOT_CONFIG_PATH:-bot.yaml}
 
 bench: bench-data
 	$(STUDIO) python -m studio.benchreport

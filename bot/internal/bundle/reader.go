@@ -37,12 +37,12 @@ type Bundle struct {
 	sections map[string]SectionInfo
 	docsByID map[string]*Doc
 
-	Texts       []byte
-	Embeddings  []float32
-	bm25Terms   []byte
-	bm25Dict    []byte
-	bm25Post    []byte
-	bm25DocLen  []byte
+	Texts      []byte
+	Embeddings []float32
+	bm25Terms  []byte
+	bm25Dict   []byte
+	bm25Post   []byte
+	bm25DocLen []byte
 }
 
 // Load reads and validates a bundle file.
@@ -94,10 +94,10 @@ func LoadBytes(raw []byte) (*Bundle, error) {
 	}
 
 	b := &Bundle{
-		Raw:       raw,
-		Manifest:  &manifest,
-		sections:  make(map[string]SectionInfo, len(manifest.Sections)),
-		docsByID:  make(map[string]*Doc, len(manifest.Docs)),
+		Raw:      raw,
+		Manifest: &manifest,
+		sections: make(map[string]SectionInfo, len(manifest.Sections)),
+		docsByID: make(map[string]*Doc, len(manifest.Docs)),
 	}
 
 	spans := make([][2]int64, 0, len(manifest.Sections))

@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	fnvOffset uint64 = 0xCBF29CE484222325
-	fnvPrime  uint64 = 0x100000001B3
-	ngramWeight      = 0.35
+	fnvOffset   uint64 = 0xCBF29CE484222325
+	fnvPrime    uint64 = 0x100000001B3
+	ngramWeight        = 0.35
 )
 
 // FNV1a64 is the 64-bit FNV-1a hash used by the mock embedder.

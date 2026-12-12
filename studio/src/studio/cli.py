@@ -1,10 +1,11 @@
-"""Studio CLI: build (now), qgen/eval/optimize/publish in later milestones."""
+"""Studio CLI: build and qgen (eval/optimize/publish in later milestones)."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from studio import __version__
 from studio.bundle import BundleReader
@@ -48,6 +49,105 @@ def _cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_qgen(args: argparse.Namespace) -> int:
+    from qgen import generate_questions
+    from qgen.source import chunks_from_bundle
+
+    cfg = load_config(args.config, env=None)
+    bundle_path = Path(args.bundle or cfg.bundle.out)
+    if not bundle_path.exists():
+        raise ConfigError(f"bundle not found: {bundle_path} (run `studio build` first)")
+    reader = BundleReader(bundle_path)
+    errors = reader.verify_checksums()
+    if errors:
+        raise ConfigError(f"bundle {bundle_path} failed checksum verification: {errors[0]}")
+    chunks = chunks_from_bundle(reader)
+    manifest = reader.manifest
+    bundle_version = str(manifest["bundle"]["version"])
+    build_id = str(manifest["bundle"]["build_id"])
+
+    client = None
+    if args.fresh:
+        import os
+
+        if not os.environ.get(cfg.llm.base_url_env, ""):
+            raise ConfigError(
+                f"--fresh needs {cfg.llm.base_url_env} (an OpenAI-compatible endpoint); "
+                "seeded generation alone is fully offline"
+            )
+        from studio.providers import make_studio_client
+
+        client = make_studio_client(cfg, model=cfg.qgen.model)
+
+    splits = dict(cfg.qgen.splits)
+    if args.splits:
+        try:
+            splits = {name: float(value) for name, value in (p.split("=") for p in args.splits)}
+        except ValueError as exc:
+            raise ConfigError("--splits values must look like train=0.6") from exc
+        missing = {"train", "dev", "test"} - set(splits)
+        if missing:
+            raise ConfigError(f"--splits missing {sorted(missing)}")
+
+    result = generate_questions(
+        chunks,
+        languages=cfg.languages,
+        default_language=cfg.default_language,
+        seed=args.seed,
+        questions_per_chunk=cfg.qgen.questions_per_chunk,
+        min_per_axis=cfg.qgen.min_per_axis,
+        max_followups=cfg.qgen.max_followups,
+        splits=splits,
+        client=client,
+        fresh=bool(args.fresh),
+        system_prompt=cfg.qgen.system_prompt,
+        prompt_version=cfg.qgen.prompt_version,
+        model=cfg.qgen.model if args.fresh else "",
+        bundle_version=bundle_version,
+        build_id=build_id,
+    )
+
+    out_dir = Path(args.out or cfg.qgen.out_dir)
+    questions_path = result.write_jsonl(out_dir / "questions.jsonl")
+    from qgen.serialization import write_jsonl
+
+    for split in ("train", "dev", "test"):
+        write_jsonl(
+            out_dir / f"{split}.jsonl", [item for item in result.items if item.split == split]
+        )
+    meta_path = result.write_meta(
+        out_dir / "questions.meta.json",
+        extra={"bundle_path": str(bundle_path), "chunks": len(chunks)},
+    )
+
+    summary = result.summary()
+    summary["questions"] = str(questions_path)
+    summary["meta"] = str(meta_path)
+    summary["out_dir"] = str(out_dir)
+    if args.json:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+    else:
+        print(f"bundle   {bundle_path}  version {bundle_version}  build {build_id}")
+        print(f"chunks   {len(chunks)}  languages {', '.join(result.languages)}")
+        print(
+            f"questions {summary['total']} "
+            f"(answerable {summary['answerable']}, unanswerable {summary['unanswerable']}, "
+            f"fresh {summary['fresh']})"
+        )
+        print(
+            f"splits   train {summary['by_split']['train']}  "
+            f"dev {summary['by_split']['dev']}  test {summary['by_split']['test']}"
+        )
+        coverage = ", ".join(
+            f"{axis}:{count}" for axis, count in summary["by_axis"].items() if count
+        )
+        print(f"axes     {coverage}")
+        print(f"wrote    {questions_path}")
+        for warning in result.warnings:
+            print(f"warning  {warning}", file=sys.stderr)
+    return 0
+
+
 def _ingest_override(cfg, paths: list[str]):
     from studio.ingest.pipeline import ingest
 
@@ -74,15 +174,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     build.add_argument("--json", action="store_true", help="print the build summary as JSON")
     build.set_defaults(func=_cmd_build)
+
+    qgen = sub.add_parser("qgen", help="generate evaluation questions from a bundle")
+    qgen.add_argument("--config", default="studio.example.yaml", help="studio config YAML")
+    qgen.add_argument("--bundle", help="bundle to read chunks from (default: bundle.out)")
+    qgen.add_argument("--out", help="output directory (default: qgen.out_dir)")
+    qgen.add_argument("--seed", type=int, default=0, help="deterministic generation seed")
+    qgen.add_argument(
+        "--fresh",
+        action="store_true",
+        help="also ask the configured qgen model for questions (needs the LLM env URL)",
+    )
+    qgen.add_argument(
+        "--splits",
+        nargs="*",
+        metavar="NAME=RATIO",
+        help="override train/dev/test ratios, for example train=0.6 dev=0.2 test=0.2",
+    )
+    qgen.add_argument("--json", action="store_true", help="print the qgen summary as JSON")
+    qgen.set_defaults(func=_cmd_qgen)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    from studio.providers.http import ProviderError
+
     try:
         return int(args.func(args))
-    except (ConfigError, ValueError, OSError) as exc:
+    except (ConfigError, ProviderError, ValueError, OSError) as exc:
         print(f"studio {args.command}: {exc}", file=sys.stderr)
         return 2
 

@@ -1,0 +1,54 @@
+# Bot deployment configuration. Copy to bot.yaml and adjust.
+# Secrets are never written here: environment variables are named below and
+# their values are read from the process environment (see .env.example).
+
+server:
+  addr: ":8080"
+  read_timeout_ms: 15000
+  write_timeout_ms: 60000
+  idle_timeout_ms: 60000
+  max_body_bytes: 1048576
+
+bundle:
+  path: "./build/bundle.reab"
+  verify: true
+
+llm:
+  # auto | openai_compatible | mock
+  provider: openai_compatible
+  base_url_env: LLM_BASE_URL
+  api_key_env: LLM_API_KEY
+
+embeddings:
+  # auto | mock | openai_compatible | exec
+  provider: auto
+  base_url_env: EMBEDDINGS_BASE_URL
+  api_key_env: EMBEDDINGS_API_KEY
+  timeout_ms: 10000
+  max_retries: 2
+
+sessions:
+  # memory | redis
+  store: memory
+  ttl_s: 3600
+  max_entries: 50000
+  redis:
+    addr: "127.0.0.1:6379"
+    db: 0
+    password_env: REDIS_PASSWORD
+    prefix: "chatbot:session:"
+    dial_timeout_ms: 2000
+    io_timeout_ms: 2000
+
+cache:
+  enabled: true
+
+ratelimit:
+  enabled: true
+  per_user_rps: 2
+  burst: 6
+  max_users: 100000
+
+logging:
+  level: info
+  format: json
