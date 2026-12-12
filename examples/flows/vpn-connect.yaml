@@ -1,0 +1,110 @@
+id: vpn-connect
+version: 1
+status: approved
+reviewed: true
+title:
+  en: VPN connection setup
+  ru: Настройка подключения VPN
+description:
+  en: Step-by-step help when the Aurora VPN app does not connect.
+  ru: Пошаговая помощь, если приложение Aurora VPN не подключается.
+start: intro
+triggers:
+  keywords:
+    en: [vpn, connect, connection, tunnel]
+    ru: [впн, vpn, подключить, подключение, туннель]
+  phrases:
+    en: [vpn not working, cannot connect to vpn, vpn keeps disconnecting]
+    ru: [не работает vpn, не могу подключиться к vpn, vpn отключается]
+  embedding_query:
+    en: set up vpn connection and fix connection errors
+    ru: настроить подключение vpn и исправить ошибки подключения
+
+nodes:
+  - id: intro
+    type: info
+    text:
+      en: I'll help you get the VPN connected. It takes two or three steps.
+      ru: Помогу подключить VPN. Это займёт два-три шага.
+    next: platform
+
+  - id: platform
+    type: question
+    text:
+      en: Which device are you connecting from?
+      ru: С какого устройства вы подключаетесь?
+    free_text: kb
+    options:
+      - id: win
+        label: {en: Windows, ru: Windows}
+        next: win_fix
+      - id: mac
+        label: {en: macOS, ru: macOS}
+        next: mac_fix
+      - id: mobile
+        label: {en: Phone or tablet, ru: Телефон или планшет}
+        next: mobile_fix
+      - id: other
+        label: {en: Other device, ru: Другое устройство}
+        next: lookup
+
+  - id: win_fix
+    type: answer
+    text:
+      en: "On Windows, switch the tunnel type to IKEv2 in Settings → Network → VPN → Advanced options, then reconnect. If port 500 is blocked by your router, enable TCP mode in the app."
+      ru: "В Windows смените тип туннеля на IKEv2 в разделе «Параметры → Сеть → VPN → Дополнительные параметры» и подключитесь заново. Если роутер блокирует порт 500, включите режим TCP в приложении."
+    sources: [vpn-troubleshooting, vpn-nastroyka]
+    next: check
+
+  - id: mac_fix
+    type: answer
+    text:
+      en: "On macOS, check that the date and time are set automatically, then remove the VPN profile in System Settings → VPN and add it again from the Aurora app."
+      ru: "В macOS проверьте автоматическую установку даты и времени, затем удалите профиль VPN в «Системных настройках → VPN» и добавьте его заново из приложения Aurora."
+    sources: [vpn-troubleshooting, vpn-nastroyka]
+    next: check
+
+  - id: mobile_fix
+    type: answer
+    text:
+      en: "On phones, allow background activity for Aurora VPN and disable smart network switching. Then turn the VPN off and on again."
+      ru: "На телефоне разрешите фоновую работу Aurora VPN и отключите умное переключение сети. Затем выключите и снова включите VPN."
+    sources: [vpn-troubleshooting, vpn-nastroyka]
+    next: check
+
+  - id: check
+    type: question
+    text:
+      en: Did that help?
+      ru: Помогло?
+    free_text: kb
+    options:
+      - id: yes_works
+        label: {en: "Yes, it works", ru: "Да, работает"}
+        next: done
+      - id: no_fails
+        label: {en: "No, still failing", ru: "Нет, не работает"}
+        next: handoff
+
+  - id: lookup
+    type: kb_lookup
+    text:
+      en: Let me search the documentation for your device.
+      ru: Поищу ответ в документации для вашего устройства.
+    query:
+      en: VPN connection error on my device
+      ru: ошибка подключения VPN на устройстве
+    next: handoff
+
+  - id: handoff
+    type: handoff
+    text:
+      en: I'll pass this to a human specialist. Please include the error code and your OS version.
+      ru: Передам вопрос специалисту. Пожалуйста, приложите код ошибки и версию операционной системы.
+    reason: vpn_unresolved
+
+  - id: done
+    type: end
+    text:
+      en: Great — you're connected. Anything else I can help with?
+      ru: Отлично, подключение работает. Могу помочь с чем-то ещё?

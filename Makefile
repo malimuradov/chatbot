@@ -1,0 +1,76 @@
+SHELL := /bin/sh
+ifeq ($(OS),Windows_NT)
+GO ?= go
+else
+GO ?= go
+endif
+
+STUDIO := uv run --project studio
+BUILD := build
+BOT_SRC := ./bot/cmd/bot
+MOCK_SRC := ./bot/cmd/mockllm
+LABELS := examples/fixtures/judge_calibration.jsonl
+
+.PHONY: help setup build demo test test-studio test-bot bench bench-data bundle \
+        run release docker clean fmt lint studio-check
+
+help:
+	@echo "Targets: setup build bundle demo test bench release docker run fmt clean"
+
+setup:
+	cd bot && go mod download
+	uv sync --project studio
+
+build:
+	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot $(BOT_SRC)
+	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/mockllm $(MOCK_SRC)
+
+bundle:
+	$(STUDIO) studio build --config studio.example.yaml --out $(BUILD)/bundle.reab
+
+test: test-studio test-fixture test-bot
+
+test-studio:
+	$(STUDIO) pytest studio/tests -q
+
+test-fixture:
+	$(STUDIO) python -m studio.testfixture --out $(BUILD)/fixtures/roundtrip.reab \
+		--expect $(BUILD)/fixtures/roundtrip.json
+
+test-bot:
+	cd bot && go test ./... -count=1
+
+demo:
+	$(STUDIO) python -m studio.demo
+
+run: build
+	$(BUILD)/chatbot -config $${BOT_CONFIG_PATH:-bot.yaml}
+
+bench: bench-data
+	$(STUDIO) python -m studio.benchreport
+
+bench-data:
+	$(STUDIO) studio bench-data --out $(BUILD)/bench/kb10k.reab --docs 10000
+
+release:
+	cd bot && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot-linux-amd64 $(BOT_SRC)
+	cd bot && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot-linux-arm64 $(BOT_SRC)
+	cd bot && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot-darwin-arm64 $(BOT_SRC)
+	@ls -lh $(BUILD)/chatbot-* 2>/dev/null || true
+
+docker: release
+	docker build -f bot/Dockerfile -t rea-chatbot:dev .
+
+fmt:
+	cd bot && gofmt -w .
+	$(STUDIO) python -m compileall -q studio/src studio/qgen
+
+lint:
+	cd bot && go vet ./...
+	$(STUDIO) python -m compileall -q studio/src studio/qgen
+
+studio-check:
+	$(STUDIO) studio --help
+
+clean:
+	rm -rf $(BUILD)

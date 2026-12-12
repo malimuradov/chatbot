@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chatbot-studio"
+version = "0.1.0"
+description = "Offline studio for the knowledge-base chatbot runtime: ingest, bundle, qgen, eval, optimize, publish"
+requires-python = ">=3.12"
+dependencies = [
+  "pypdf>=4.2",
+  "markdown-it-py>=3.0",
+  "PyYAML>=6.0",
+  "optuna>=3.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+studio = "studio.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/studio", "qgen"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.uv]
+package = true

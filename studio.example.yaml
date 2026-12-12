@@ -1,0 +1,138 @@
+﻿# Studio configuration (offline defaults).
+# Secrets are NEVER here: only env var names. See .env.example.
+
+project:
+  name: demo-support
+  default_language: en
+  languages: [en, ru]
+
+ingest:
+  paths: [examples/kb]
+  include: ["**/*.md", "**/*.html", "**/*.htm", "**/*.txt", "**/*.pdf", "**/*.docx"]
+  exclude: ["**/.git/**", "**/node_modules/**"]
+  chunk:
+    max_tokens: 220
+    overlap_tokens: 40
+    min_tokens: 24
+
+bundle:
+  out: build/bundle.reab
+  version: 0.1.0
+  flows_dir: examples/flows
+  require_reviewed_flows: true
+  # ui: overrides merged over the built-in en/ru strings
+
+retrieval:
+  top_k: 6
+  candidate_k: 40
+  min_score: 0.2
+  confidence_threshold: 0.2
+  fusion:
+    strategy: rrf
+    rrf_k: 60
+    weights: [0.55, 0.45]
+  reranker:
+    enabled: false
+    weight: 0.35
+  cross_lingual:
+    translate_query_for_bm25: false
+
+answer:
+  temperature: 0.2
+  max_tokens: 700
+  max_context_chunks: 6
+  context_char_budget: 6000
+  history_turns: 4
+  prompt_version: answer-v1
+  # system_prompts inherit the built-in en/ru prompts unless overridden
+
+models:
+  primary:
+    model: mock-chat-small
+    base_url_env: LLM_BASE_URL
+    api_key_env: LLM_API_KEY
+    timeout_ms: 20000
+    max_retries: 2
+  fallback:
+    model: mock-chat-small
+    base_url_env: LLM_BASE_URL
+    api_key_env: LLM_API_KEY
+    timeout_ms: 12000
+    max_retries: 1
+  pricing:
+    # mock providers are free; set real prices for cost reporting
+    input_per_1m_usd: 0.15
+    output_per_1m_usd: 0.60
+
+cache:
+  exact: {enabled: true, ttl_s: 900, max_entries: 5000}
+  semantic: {enabled: true, threshold: 0.95, ttl_s: 3600, max_entries: 2000}
+
+flow_routing:
+  enabled: true
+  strategy: hybrid
+  threshold: 0.55
+  llm_fallback: false
+
+embeddings:
+  provider: mock            # mock | openai_compatible | exec (bot-side plugin)
+  model: mock-hash-v1
+  dim: 384
+  base_url_env: EMBEDDINGS_BASE_URL
+  api_key_env: EMBEDDINGS_API_KEY
+  batch_size: 64
+  query_prefix: ""
+  passage_prefix: ""
+
+# Studio-side model for flow drafting, qgen and judge. MUST differ from the bot
+# models above; validation enforces it.
+llm:
+  model: mock-qgen-large
+  base_url_env: STUDIO_LLM_BASE_URL
+  api_key_env: STUDIO_LLM_API_KEY
+  timeout_ms: 60000
+
+qgen:
+  model: mock-qgen-large
+  prompt_version: qgen-v1
+  questions_per_chunk: 2
+  max_followups: 3
+  out_dir: workspace/qgen
+  min_per_axis: 1
+  splits: {train: 0.6, dev: 0.2, test: 0.2}
+
+eval:
+  bot_url: http://127.0.0.1:8080
+  concurrency: 4
+  request_timeout_s: 60
+  top_k: 6
+  judge:
+    model: mock-judge-large
+    prompt_version: judge-v1
+    calibration_file: examples/fixtures/judge_calibration.jsonl
+
+optimize:
+  study_name: demo
+  sampler: tpe
+  max_iterations: 12
+  max_spend_usd: 5.0
+  latency_budget_p95_ms: 250
+  quality_floor: 0.55
+  train_limit: 0
+  dev_limit: 0
+  test_limit: 0
+  prompt_variants: 2
+  search_space:
+    chunk_max_tokens: [140, 180, 220, 280]
+    chunk_overlap_tokens: [0, 20, 40]
+    top_k: [3, 4, 6, 8]
+    fusion_weight_bm25: [0.3, 0.4, 0.55, 0.7]
+    reranker_enabled: [false, true]
+    confidence_threshold: [0.2, 0.3, 0.4]
+    cache_semantic_threshold: [0.9, 0.95]
+    temperature: [0.0, 0.2, 0.4]
+    max_tokens: [400, 700]
+
+bot:
+  binary: build/chatbot.exe
+  port: 18080
