@@ -1,6 +1,7 @@
 """REAB bundle writer/reader (schema 1). Contract: docs/bundle-spec.md."""
 
 from studio.bundle.reader import BundleReader
+from studio.bundle.rewrite import bundle_input_from_reader, rewrite_bundle
 from studio.bundle.writer import (
     BundleArtifact,
     BundleChunk,
@@ -19,7 +20,9 @@ __all__ = [
     "BundleError",
     "BundleInput",
     "BundleReader",
+    "bundle_input_from_reader",
     "new_build_id",
+    "rewrite_bundle",
     "utc_now",
     "write_bundle",
 ]

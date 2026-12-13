@@ -36,6 +36,26 @@ def test_judge_model_must_differ_from_bot(studio_config):
         studio_config.validate()
 
 
+def test_judge_prompt_version_must_differ_from_bot(studio_config):
+    studio_config.eval.judge.prompt_version = studio_config.answer.prompt_version
+    with pytest.raises(ConfigError, match="eval.judge.prompt_version must differ"):
+        studio_config.validate()
+
+
+def test_eval_limits_must_be_positive(studio_config):
+    studio_config.eval.concurrency = 0
+    with pytest.raises(ConfigError, match="eval.concurrency"):
+        studio_config.validate()
+    studio_config.eval.concurrency = 4
+    studio_config.eval.top_k = 0
+    with pytest.raises(ConfigError, match="eval.top_k"):
+        studio_config.validate()
+    studio_config.eval.top_k = 6
+    studio_config.eval.request_timeout_s = 0
+    with pytest.raises(ConfigError, match="eval.request_timeout_s"):
+        studio_config.validate()
+
+
 def test_qgen_prompt_version_must_differ(studio_config):
     studio_config.qgen.prompt_version = studio_config.answer.prompt_version
     with pytest.raises(ConfigError, match="qgen.prompt_version must differ"):

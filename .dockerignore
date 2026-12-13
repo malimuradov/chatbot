@@ -1,0 +1,4 @@
+# The Docker build only needs the bot sources; keep the context tiny.
+*
+!bot/
+!bot/**

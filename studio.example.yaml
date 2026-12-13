@@ -106,6 +106,7 @@ eval:
   concurrency: 4
   request_timeout_s: 60
   top_k: 6
+  out_dir: workspace/eval
   judge:
     model: mock-judge-large
     prompt_version: judge-v1
@@ -114,6 +115,7 @@ eval:
 optimize:
   study_name: demo
   sampler: tpe
+  seed: 0
   max_iterations: 12
   max_spend_usd: 5.0
   latency_budget_p95_ms: 250
@@ -122,6 +124,7 @@ optimize:
   dev_limit: 0
   test_limit: 0
   prompt_variants: 2
+  out_dir: workspace/optimize
   search_space:
     chunk_max_tokens: [140, 180, 220, 280]
     chunk_overlap_tokens: [0, 20, 40]

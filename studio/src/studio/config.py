@@ -262,6 +262,7 @@ class EvalConfig:
     concurrency: int = 4
     request_timeout_s: float = 60.0
     top_k: int = 6
+    out_dir: str = "workspace/eval"
     judge: JudgeConfig = field(default_factory=JudgeConfig)
 
 
@@ -269,8 +270,9 @@ class EvalConfig:
 class OptimizeConfig:
     study_name: str = "default"
     sampler: str = "tpe"  # tpe | random
+    seed: int = 0
     max_iterations: int = 12
-    max_spend_usd: float = 5.0
+    max_spend_usd: float = 5.0  # 0 disables the spend cap
     latency_budget_p95_ms: float = 250.0
     quality_floor: float = 0.55
     train_limit: int = 0  # 0 = all
@@ -278,6 +280,7 @@ class OptimizeConfig:
     test_limit: int = 0
     search_space: dict[str, list[Any]] = field(default_factory=dict)
     prompt_variants: int = 2
+    out_dir: str = "workspace/optimize"
 
 
 @dataclass(slots=True)
@@ -368,6 +371,16 @@ class StudioConfig:
             raise ConfigError(
                 "eval.judge.model must differ from the bot models under test"
             )
+        if self.eval.judge.prompt_version == self.answer.prompt_version:
+            raise ConfigError(
+                "eval.judge.prompt_version must differ from answer.prompt_version"
+            )
+        if self.eval.concurrency < 1:
+            raise ConfigError("eval.concurrency must be >= 1")
+        if self.eval.top_k < 1:
+            raise ConfigError("eval.top_k must be >= 1")
+        if self.eval.request_timeout_s <= 0:
+            raise ConfigError("eval.request_timeout_s must be > 0")
         if self.qgen.prompt_version == self.answer.prompt_version:
             raise ConfigError("qgen.prompt_version must differ from answer.prompt_version")
         if self.qgen.system_prompt.strip() in {
@@ -378,6 +391,12 @@ class StudioConfig:
             raise ConfigError("optimize.max_iterations must be >= 1")
         if self.optimize.max_spend_usd < 0:
             raise ConfigError("optimize.max_spend_usd must be >= 0")
+        if self.optimize.sampler not in ("tpe", "random"):
+            raise ConfigError("optimize.sampler must be tpe or random")
+        if self.optimize.seed < 0:
+            raise ConfigError("optimize.seed must be >= 0")
+        if not self.optimize.out_dir.strip():
+            raise ConfigError("optimize.out_dir must not be empty")
         total = sum(self.qgen.splits.values())
         if abs(total - 1.0) > 1e-6:
             raise ConfigError("qgen.splits must sum to 1.0")
@@ -585,6 +604,7 @@ def _apply_raw(cfg: StudioConfig, raw: dict[str, Any]) -> None:
         _get(ev, "request_timeout_s", cfg.eval.request_timeout_s, "eval")
     )
     cfg.eval.top_k = int(_get(ev, "top_k", cfg.eval.top_k, "eval"))
+    cfg.eval.out_dir = str(_get(ev, "out_dir", cfg.eval.out_dir, "eval"))
     j = _mapping(ev.get("judge"), "eval.judge")
     cfg.eval.judge.model = str(_get(j, "model", cfg.eval.judge.model, "eval.judge"))
     cfg.eval.judge.prompt_version = str(
@@ -597,6 +617,7 @@ def _apply_raw(cfg: StudioConfig, raw: dict[str, Any]) -> None:
     o = _mapping(raw.get("optimize"), "optimize")
     cfg.optimize.study_name = str(_get(o, "study_name", cfg.optimize.study_name, "optimize"))
     cfg.optimize.sampler = str(_get(o, "sampler", cfg.optimize.sampler, "optimize"))
+    cfg.optimize.seed = int(_get(o, "seed", cfg.optimize.seed, "optimize"))
     cfg.optimize.max_iterations = int(
         _get(o, "max_iterations", cfg.optimize.max_iterations, "optimize")
     )
@@ -613,6 +634,9 @@ def _apply_raw(cfg: StudioConfig, raw: dict[str, Any]) -> None:
     cfg.optimize.dev_limit = int(_get(o, "dev_limit", 0, "optimize"))
     cfg.optimize.test_limit = int(_get(o, "test_limit", 0, "optimize"))
     cfg.optimize.prompt_variants = int(_get(o, "prompt_variants", 2, "optimize"))
+    cfg.optimize.out_dir = str(
+        _get(o, "out_dir", cfg.optimize.out_dir, "optimize")
+    )
     space = _mapping(o.get("search_space"), "optimize.search_space")
     cfg.optimize.search_space = {str(k): list(v) for k, v in space.items() if isinstance(v, list)}
 

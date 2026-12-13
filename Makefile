@@ -16,8 +16,8 @@ BIN_EXT :=
 endif
 LABELS := examples/fixtures/judge_calibration.jsonl
 
-.PHONY: help setup build demo test test-studio test-bot bench bench-data bundle \
-        run release docker clean fmt lint studio-check
+.PHONY: help setup build demo test test-studio test-bot bench bench-data bench-harness \
+        bundle run release docker clean fmt lint studio-check
 
 help:
 	@echo "Targets: setup build bundle demo test bench release docker run fmt clean"
@@ -45,17 +45,20 @@ test-fixture:
 test-bot:
 	cd bot && go test ./... -count=1
 
-demo:
+demo: build
 	$(STUDIO) python -m studio.demo
 
 run: build
 	$(BUILD)/chatbot$(BIN_EXT) -config $${BOT_CONFIG_PATH:-bot.yaml}
 
-bench: bench-data
+bench: build release bench-data bench-harness
 	$(STUDIO) python -m studio.benchreport
 
 bench-data:
 	$(STUDIO) studio bench-data --out $(BUILD)/bench/kb10k.reab --docs 10000
+
+bench-harness:
+	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/bench/benchbot$(BIN_EXT) ./cmd/bench
 
 release:
 	cd bot && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot-linux-amd64 $(BOT_SRC)
@@ -63,7 +66,7 @@ release:
 	cd bot && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/chatbot-darwin-arm64 $(BOT_SRC)
 	@ls -lh $(BUILD)/chatbot-* 2>/dev/null || true
 
-docker: release
+docker:
 	docker build -f bot/Dockerfile -t rea-chatbot:dev .
 
 fmt:
