@@ -47,6 +47,11 @@ func run() error {
 	url := flag.String("url", "http://127.0.0.1:8080", "bot base URL (chat mode)")
 	concurrency := flag.Int("concurrency", 200, "concurrent conversations (chat mode)")
 	turns := flag.Int("turns", 3, "turns per conversation (chat mode)")
+	ramp := flag.Duration(
+		"ramp",
+		500*time.Millisecond,
+		"spread worker starts over this window so the first-turn burst does not masquerade as per-turn overhead (chat mode)",
+	)
 	timeout := flag.Duration("timeout", 60*time.Second, "per-request timeout (chat mode)")
 	flag.Parse()
 
@@ -54,7 +59,7 @@ func run() error {
 	case "retrieval":
 		return runRetrieval(*bundlePath, *queries, *warmup)
 	case "chat":
-		return runChat(*url, *concurrency, *turns, *timeout)
+		return runChat(*url, *concurrency, *turns, *ramp, *timeout)
 	default:
 		return fmt.Errorf("unknown -mode %q (want retrieval or chat)", *mode)
 	}
@@ -306,6 +311,7 @@ type chatReport struct {
 	URL         string  `json:"url"`
 	Concurrency int     `json:"concurrency"`
 	Turns       int     `json:"turns"`
+	RampMS      float64 `json:"ramp_ms"`
 	Requests    int     `json:"requests"`
 	Errors      int     `json:"errors"`
 	RateLimited int     `json:"rate_limited"`
@@ -330,9 +336,13 @@ var chatQuestions = []string{
 	"share a folder with a colleague",
 }
 
-func runChat(baseURL string, concurrency, turns int, timeout time.Duration) error {
+func runChat(baseURL string, concurrency, turns int, ramp, timeout time.Duration) error {
 	if concurrency <= 0 || turns <= 0 {
 		return fmt.Errorf("concurrency and turns must be > 0")
+	}
+	var startOffset time.Duration
+	if ramp > 0 && concurrency > 1 {
+		startOffset = ramp / time.Duration(concurrency)
 	}
 	base := strings.TrimRight(baseURL, "/")
 	client := &http.Client{
@@ -355,6 +365,12 @@ func runChat(baseURL string, concurrency, turns int, timeout time.Duration) erro
 		wg.Add(1)
 		go func(worker int) {
 			defer wg.Done()
+			if startOffset > 0 {
+				// Spread first turns over -ramp so a simultaneous cold-start
+				// burst of 200 connections does not masquerade as per-turn
+				// transport overhead.
+				time.Sleep(time.Duration(worker) * startOffset)
+			}
 			user := fmt.Sprintf("bench-%05d", worker)
 			for turn := 0; turn < turns; turn++ {
 				question := chatQuestions[(worker+turn)%len(chatQuestions)]
@@ -410,6 +426,7 @@ func runChat(baseURL string, concurrency, turns int, timeout time.Duration) erro
 		URL:         base,
 		Concurrency: concurrency,
 		Turns:       turns,
+		RampMS:      float64(ramp) / float64(time.Millisecond),
 		Requests:    int(requests),
 		Errors:      errorsCount,
 		RateLimited: rateLimited,

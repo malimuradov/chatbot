@@ -128,6 +128,10 @@ def _make_corpus(
             )
             for template in chosen
         )
+        # Every chunk carries its reference marker so the benchmark can build a
+        # query with a checkable expected chunk even when the sentence window
+        # omits the template that mentions the code.
+        body += f"\n\nReference code: {code}."
         section = f"{topic[lang]} — {suffix}"
         text = f"{section}\n\n{body}"
         doc_id = f"bench-{suffix}"

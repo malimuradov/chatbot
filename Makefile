@@ -51,7 +51,7 @@ demo: build
 run: build
 	$(BUILD)/chatbot$(BIN_EXT) -config $${BOT_CONFIG_PATH:-bot.yaml}
 
-bench: build release bench-data bench-harness
+bench: build release bundle bench-data bench-harness
 	$(STUDIO) python -m studio.benchreport
 
 bench-data:

@@ -4,9 +4,9 @@
 module:
 
 1. runs the in-process hybrid-retrieval benchmark (`bot/cmd/bench -mode retrieval`),
-2. starts the real bot against that bundle with the deterministic mock model,
-   measures cold start and idle RSS, and drives 200 concurrent conversations
-   through `POST /chat` (`-mode chat`),
+2. starts the real bot against the small example bundle with the deterministic
+   mock model, measures cold start and idle RSS, and drives 200 concurrent
+   conversations through `POST /chat` (`-mode chat`),
 3. records binary sizes (and the Docker image size when the image exists locally).
 
 Everything is local and offline: no provider credentials are read and no network
@@ -244,7 +244,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- queries: {retrieval.get('queries', 0)} "
         f"(+{retrieval.get('warmup', 0)} warm-up), mock embeddings",
         f"- conversations: {chat.get('concurrency', 0)} x {chat.get('turns', 0)} turns, "
-        f"cache disabled, mock chat model",
+        f"cache disabled, mock chat model, "
+        f"{report.get('chat_bundle_chunks', 0)}-chunk example bundle",
         f"- environment: {report.get('environment', 'unknown')}",
         "",
         "## Retrieval",
@@ -270,8 +271,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         "## Answer overhead",
         "",
         "`POST /chat` over loopback against the real bot with the deterministic "
-        "mock chat model. This is the transport + routing + caching-disabled "
-        "overhead around retrieval; it excludes model network time.",
+        "mock chat model and the small example bundle, so retrieval is a "
+        "negligible part of the turn. This isolates transport, routing, "
+        "session, and rendering overhead; it excludes model network time. The "
+        "10k-chunk retrieval budget is measured separately above.",
         "",
         "| requests | errors | rate limited | throughput | p50 | p95 | p99 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -323,6 +326,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 def collect_report(
     *,
     bundle: Path,
+    chat_bundle: Path,
     bot: Path,
     bench: Path,
     out_dir: Path,
@@ -337,6 +341,11 @@ def collect_report(
     if errors:
         raise RuntimeError(f"bundle failed checksum verification: {errors[0]}")
     manifest = reader.manifest
+
+    chat_reader = BundleReader(chat_bundle)
+    chat_errors = chat_reader.verify_checksums()
+    if chat_errors:
+        raise RuntimeError(f"chat bundle failed checksum verification: {chat_errors[0]}")
 
     retrieval = _run_json(
         [
@@ -361,7 +370,7 @@ def collect_report(
     runtime: dict[str, Any] = {}
     process = BotProcess(
         binary=bot,
-        bundle=bundle,
+        bundle=chat_bundle,
         env=env,
         startup_timeout_s=30.0,
         log_path=out_dir / "bot.log",
@@ -409,6 +418,8 @@ def collect_report(
         "environment": f"{platform.platform()}, {os.cpu_count() or '?'} CPUs, {go_version()}",
         "bundle": str(bundle),
         "bundle_version": str(manifest["bundle"]["version"]),
+        "chat_bundle": str(chat_bundle),
+        "chat_bundle_chunks": len(chat_reader.chunks),
         "retrieval": retrieval,
         "chat": chat,
         "runtime": runtime,
@@ -449,6 +460,11 @@ def main(argv: list[str] | None = None) -> int:
         description="run runtime budgets and write docs/bench.md"
     )
     parser.add_argument("--bundle", default="build/bench/kb10k.reab")
+    parser.add_argument(
+        "--chat-bundle",
+        default="build/bundle.reab",
+        help="small bundle used for the concurrency run (overhead, not retrieval)",
+    )
     parser.add_argument("--bot", default="build/chatbot")
     parser.add_argument("--bench", default="build/bench/benchbot")
     parser.add_argument("--out", default="docs/bench.md")
@@ -465,11 +481,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     bundle = Path(args.bundle)
+    chat_bundle = Path(args.chat_bundle)
     bot = resolve_binary(args.bot)
     bench = resolve_binary(args.bench)
     if not bundle.is_file():
         print(
             f"bench bundle not found: {bundle} (run `make bench-data` first)",
+            file=sys.stderr,
+        )
+        return 2
+    if not chat_bundle.is_file():
+        print(
+            f"chat bundle not found: {chat_bundle} (run `make bundle` first)",
             file=sys.stderr,
         )
         return 2
@@ -479,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = collect_report(
             bundle=bundle,
+            chat_bundle=chat_bundle,
             bot=bot,
             bench=bench,
             out_dir=out_dir,

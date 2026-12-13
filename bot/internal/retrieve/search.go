@@ -83,9 +83,20 @@ func BM25Search(b *bundle.Bundle, tokens []string, limit int) []Scored {
 }
 
 // Dot returns the dot product of a normalized query and a stored row.
+//
+// Four independent accumulators keep the loop from serialising on a single
+// dependency chain; at 10k chunks x 384 dims this is the retrieval hot path.
 func Dot(q, row []float32) float64 {
-	var sum float64
-	for i := 0; i < len(q); i++ {
+	var s0, s1, s2, s3 float64
+	i := 0
+	for ; i+4 <= len(q); i += 4 {
+		s0 += float64(q[i]) * float64(row[i])
+		s1 += float64(q[i+1]) * float64(row[i+1])
+		s2 += float64(q[i+2]) * float64(row[i+2])
+		s3 += float64(q[i+3]) * float64(row[i+3])
+	}
+	sum := (s0 + s1) + (s2 + s3)
+	for ; i < len(q); i++ {
 		sum += float64(q[i]) * float64(row[i])
 	}
 	return sum
