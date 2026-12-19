@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 import (
 	"bufio"
@@ -123,7 +123,7 @@ func (l *Learner) loadTurns() error {
 }
 
 func (l *Learner) addQA(t Turn) {
-	if t.Source == "catalog" || strings.TrimSpace(t.Reply) == "" {
+	if t.Source == "catalog" || t.Source == "bazon" || strings.TrimSpace(t.Reply) == "" {
 		return
 	}
 	q := normalizeText(t.Text)
@@ -315,20 +315,20 @@ func (l *Learner) logf(format string, args ...any) {
 // historyRecord is the flexible shape accepted by the importer. Chat exports
 // differ, so every common field name is read and the first non-empty one wins.
 type historyRecord struct {
-	Time     string `json:"time"`
+	Time      string `json:"time"`
 	Timestamp string `json:"timestamp"`
-	Date     string `json:"date"`
-	DialogID string `json:"dialog_id"`
-	ChatID   string `json:"chat_id"`
-	UserID   string `json:"user_id"`
-	AuthorID string `json:"author_id"`
-	Question string `json:"question"`
-	Answer   string `json:"answer"`
-	Text     string `json:"text"`
-	Reply    string `json:"reply"`
-	Message  string `json:"message"`
-	Role     string `json:"role"`
-	IsBot    bool   `json:"is_bot"`
+	Date      string `json:"date"`
+	DialogID  string `json:"dialog_id"`
+	ChatID    string `json:"chat_id"`
+	UserID    string `json:"user_id"`
+	AuthorID  string `json:"author_id"`
+	Question  string `json:"question"`
+	Answer    string `json:"answer"`
+	Text      string `json:"text"`
+	Reply     string `json:"reply"`
+	Message   string `json:"message"`
+	Role      string `json:"role"`
+	IsBot     bool   `json:"is_bot"`
 }
 
 // ImportHistory reads a JSONL export of chat messages and appends question and

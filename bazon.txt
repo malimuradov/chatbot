@@ -1,0 +1,8655 @@
+Выйти
+Swagger UI
+Bazon External API
+ 2.0 
+OAS3
+//triaparts.baz-on.ru/external-api/v2/doc.json
+Стабильный API для интеграции с внешними системами учета и создания автоматизаций. Как получить, обновить и отозвать токен доступа.
+
+Методы можно вызывать по отдельности. Чтобы выполнить от 1 до 100 GET-вызовов одним запросом, отправьте POST /batch.
+
+{
+  "request": [
+    { "method": "getSales", "params": {"limit": 10} },
+    { "method": "getStorages", "params": {} },
+    { "method": "getReturns", "params": {"limit": 10} }
+  ]
+}
+Пример ответа HTTP 200 для пустых выборок:
+
+{
+  "response": [
+    { "offset": 0, "limit": 10, "found": 0, "documents": [] },
+    { "storages": [] },
+    { "offset": 0, "limit": 10, "found": 0, "documents": [] }
+  ]
+}
+Результаты идут в порядке вызовов. Если вызов завершился ошибкой, на его месте возвращается объект с кодом, например {"error":"VALIDATION_FAILED"}. Остальные вызовы продолжаются.
+
+Предложения и сообщения о проблемах можно отправить формой «Обратная связь» внизу этой страницы.
+
+Servers
+
+//triaparts.baz-on.ru/external-api/v2
+Authorize
+Справочники
+
+
+GET
+/getStorages
+Склады
+
+Parameters
+Try it out
+Name	Description
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "storages": [
+    {
+      "id": 1,
+      "name": "string",
+      "is_hidden": true,
+      "is_income_point": true,
+      "is_issue_point": true
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getPaysources
+Источники платежей
+
+Parameters
+Try it out
+Name	Description
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+is_archive
+boolean
+(query)
+Фильтр по архивности источника: true — только архивные, false — только действующие; по умолчанию (и без фильтров) архивные скрыты
+
+
+--
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "paysources": [
+    {
+      "id": 1,
+      "name": "string",
+      "type": "string",
+      "is_archive": true
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getPartnames
+Наименования запчастей
+
+Parameters
+Try it out
+Name	Description
+order
+string
+(query)
+Сортировка по id
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "partnames": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "name": "string",
+      "ethalon_name": "string",
+      "ethalon_category": "Кузов / Двери"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getCarsrcs
+Автомобили-доноры
+
+Parameters
+Try it out
+Name	Description
+order
+string
+(query)
+Сортировка по id
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "carsrcs": [
+    {
+      "id": 1,
+      "created_at": "2026-12-15T12:02:30.259Z",
+      "number": "string",
+      "mark": "string",
+      "model": "string",
+      "body": "string",
+      "motor": "string",
+      "year": "string",
+      "steerwheel": "Левый руль",
+      "geartype": "",
+      "drivetype": "",
+      "gearbox": "string",
+      "complection": "string",
+      "vin": "string",
+      "description": "string",
+      "note": "string",
+      "mileage": "string",
+      "color": "string",
+      "cost": "string",
+      "video": "string",
+      "pictures_urls": [
+        "string"
+      ],
+      "pictures_thumbs_urls": [
+        "string"
+      ],
+      "status": "string",
+      "status_code": "string",
+      "shipment": "string",
+      "shipment_id": 0,
+      "generation_id": 0,
+      "gen_version_id": 0,
+      "generation_name": "string",
+      "gen_version_name": "string"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getCarsrc
+Автомобиль-донор целиком
+
+Parameters
+Try it out
+Name	Description
+id
+integer
+(query)
+id донора; взаимоисключим с number
+
+id
+number
+string
+(query)
+Номер донора (точное совпадение); взаимоисключим с id
+
+number
+Responses
+Code	Description
+200	
+Карточка автомобиля-донора в поле carsrc.
+
+Example Value
+Schema
+{
+  "carsrc": {
+    "id": 1,
+    "created_at": "2026-12-15T12:02:30.275Z",
+    "number": "string",
+    "mark": "string",
+    "model": "string",
+    "body": "string",
+    "motor": "string",
+    "year": "string",
+    "steerwheel": "Левый руль",
+    "geartype": "",
+    "drivetype": "",
+    "gearbox": "string",
+    "complection": "string",
+    "vin": "string",
+    "description": "string",
+    "note": "string",
+    "mileage": "string",
+    "color": "string",
+    "cost": "string",
+    "video": "string",
+    "pictures_urls": [
+      "string"
+    ],
+    "pictures_thumbs_urls": [
+      "string"
+    ],
+    "status": "string",
+    "status_code": "string",
+    "shipment": "string",
+    "shipment_id": 0,
+    "generation_id": 0,
+    "gen_version_id": 0,
+    "generation_name": "string",
+    "gen_version_name": "string"
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Донор не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Найдено несколько доноров с таким номером. Передайте id вместо number.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getCategoryChars
+Характеристики товаров выбранной категории
+
+Parameters
+Try it out
+Name	Description
+category_id *
+integer
+(query)
+Категория: 1 — запчасти, 2 — колёса, 3 — услуги
+
+category_id
+Responses
+Code	Description
+200	
+В chars — характеристики для incomeCreateProduct и setProducts: field_name — имя, value_kind — формат, values — варианты при value_kind=values.
+
+Example Value
+Schema
+{
+  "chars": [
+    {
+      "field_name": "string",
+      "name": "string",
+      "required": true,
+      "value_kind": "values",
+      "values": [
+        {
+          "value": "string",
+          "name": "string"
+        }
+      ]
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+category_id обязателен и должен быть 1, 2 или 3
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getUsers
+Пользователи
+
+Parameters
+Try it out
+No parameters
+
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "string",
+      "nickname": "string",
+      "fio": "string",
+      "phone": "string",
+      "email": "string",
+      "is_banned": true
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getSaleSources
+Источники сделок
+
+Товары
+
+
+GET
+/getProducts
+Товары
+
+Parameters
+Try it out
+Name	Description
+order_by
+string
+(query)
+Поле сортировки (price — по розничной цене, требует category_id); направление — параметр order
+
+Available values : id, created_at, updated_at, price
+
+
+--
+partname_id
+integer
+(query)
+Идентификатор наименования запчасти из getPartnames. Нельзя сочетать с carsrc_number.
+
+partname_id
+search_by_part_number
+string
+(query)
+Поиск по номеру производителя и кросс-номерам. До 5 номеров, каждый до 24 символов.
+
+search_by_part_number
+category_id
+integer
+(query)
+Категория: 1 — автозапчасти, 2 — колёса (диски и шины), 3 — услуги. Обязательна для char_filters, partname_id, carsrc_number, search_by_part_number, поиска по номеру документа, order_by=price, min_price и max_price.
+
+category_id
+char_filters
+array[object]
+(query)
+Все условия должны выполняться одновременно. В field укажите chars[].field_name из getCategoryChars. Для partname_id значение — идентификатор наименования.
+
+Передавайте field и value каждого фильтра под одним индексом, начиная с 0.
+
+GET /getProducts?category_id=1&char_filters[0][field]=oldbarcode&char_filters[0][value]=220100
+
+carsrc_number
+string
+(query)
+Учётный номер донора. Точное совпадение. Нельзя сочетать с partname_id.
+
+carsrc_number
+storage_ids
+array[integer]
+(query)
+Склады для проверки остатка. Достаточно совпадения на одном складе. По умолчанию проверяются все склады.
+
+in_stock_filter
+string
+(query)
+all — без фильтра по остатку.
+available — есть свободный остаток.
+in_stock — есть остаток, включая резерв.
+По умолчанию — all. При заданных storage_ids — available, кроме архива и поиска по номеру документа.
+
+Available values : all, available, in_stock
+
+
+--
+with_moving_to_storages
+boolean
+(query)
+Учитывать ли товар в пути при проверке остатка (available, in_stock).
+
+false (по умолчанию) — считать только товар, который уже на складе.
+true — считать также товар в пути на этот склад.
+При all остаток не проверяется, поэтому флаг не влияет на выдачу.
+
+Default value : false
+
+
+false
+min_price
+number($double)
+(query)
+Минимальная розничная цена включительно. Требуется category_id.
+
+min_price
+max_price
+number($double)
+(query)
+Максимальная розничная цена включительно. Требуется category_id.
+
+max_price
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+income_number
+string
+(query)
+Номер поступления. Требуется category_id. За запрос можно указать номер только одного документа.
+
+income_number
+sale_number
+string
+(query)
+Номер сделки. Требуется category_id. За запрос можно указать номер только одного документа.
+
+sale_number
+return_number
+string
+(query)
+Номер возврата. Требуется category_id. За запрос можно указать номер только одного документа.
+
+return_number
+moving_number
+string
+(query)
+Номер перемещения. Требуется category_id. За запрос можно указать номер только одного документа.
+
+moving_number
+writeoff_number
+string
+(query)
+Номер списания. Требуется category_id. За запрос можно указать номер только одного документа.
+
+writeoff_number
+stocktaking_number
+string
+(query)
+Номер инвентаризации. Требуется category_id. За запрос можно указать номер только одного документа.
+
+stocktaking_number
+only_archived
+boolean
+(query)
+true — только архивные товары, false или отсутствие параметра — только действующие.
+
+
+--
+with
+array[string]
+(query)
+chars включает общие характеристики товара. chars_full дополнительно включает вложенные блоки chars_part и chars_wheel.
+
+Available values : chars, chars_full
+
+--charschars_full
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Список товаров.
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "products": [
+    {
+      "id": 1,
+      "created_at": "2026-12-15T12:02:30.305Z",
+      "name": "string",
+      "type": "part",
+      "used": "string",
+      "oldbarcode": "string",
+      "price": 0,
+      "install_price": "string",
+      "drom_discount_value": 0,
+      "amount": 0,
+      "reserved": 0,
+      "last_rack": "string",
+      "in_storages": "string",
+      "in_movings_to": "string",
+      "by_storages": [
+        {
+          "storage_id": 50,
+          "amount": 0,
+          "reserved": 0,
+          "moving_amount": 0,
+          "moving_reserved": 0
+        }
+      ],
+      "pictures_urls": [
+        "string"
+      ],
+      "video_url": "string",
+      "chars": {
+        "condition": "string",
+        "comment": "string",
+        "note": "string",
+        "note2": "string",
+        "note3": "string",
+        "comment_for_advert": "string",
+        "title_for_advert": "string",
+        "dimensions": "string",
+        "weight": "string",
+        "package_dimensions": "string",
+        "package_weight": "string",
+        "tnved": "string",
+        "okpd2": "string",
+        "origin_country": "string",
+        "compliance_doc_number": "string",
+        "compliance_doc_date": "string",
+        "compliance_sgr_number": "string",
+        "compliance_sgr_date": "string",
+        "compliance_doc_not_required": "string",
+        "tag_for_export": "string",
+        "chars_part": {
+          "partname_id": "string",
+          "partname_name": "string",
+          "carsrc": "string",
+          "carsrc_mark": "string",
+          "carsrc_model": "string",
+          "carsrc_body": "string",
+          "carsrc_motor": "string",
+          "carsrc_year": "string",
+          "carsrc_complection": "string",
+          "front_back": "string",
+          "left_right": "string",
+          "color": "string",
+          "marking": "string",
+          "manufacturer": "string",
+          "mfrnumber": "string",
+          "crossnumbers": "string"
+        },
+        "chars_wheel": {
+          "wheel_part": "string",
+          "wheel_set_number": "string",
+          "wheel_disk_diameter": "string",
+          "tire_producer": "string",
+          "tire_model": "string",
+          "tire_season": "string",
+          "tire_width": "string",
+          "tire_height": "string",
+          "tire_speed_index": "string",
+          "tire_load_coef": "string",
+          "tire_produce_date": "string",
+          "tire_wearout": "string",
+          "tire_vehicle_type": "string",
+          "tire_protector_type": "string",
+          "tire_lt": "string",
+          "tire_runflat": "string",
+          "tire_cord_type": "string",
+          "tire_marking_type": "string",
+          "disk_producer": "string",
+          "disk_model": "string",
+          "disk_type": "string",
+          "disk_width": "string",
+          "disk_pcd": "string",
+          "disk_et": "string",
+          "disk_dia": "string",
+          "disk_mfrnumber": "string"
+        }
+      }
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Документ по номеру не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getProduct
+Товар целиком: характеристики и остатки
+
+Parameters
+Try it out
+Name	Description
+id *
+integer
+(query)
+id товара
+
+id
+with
+array[string]
+(query)
+chars включает общие характеристики товара. chars_full дополнительно включает вложенные блоки chars_part и chars_wheel.
+
+Available values : chars, chars_full
+
+--charschars_full
+Responses
+Code	Description
+200	
+Карточка товара, включая проданные и архивные товары
+
+Example Value
+Schema
+{
+  "product": {
+    "id": 1,
+    "name": "string",
+    "type": "part",
+    "used": "string",
+    "oldbarcode": "string",
+    "price": 0,
+    "install_price": "string",
+    "drom_discount_value": 0,
+    "amount": 0,
+    "reserved": 0,
+    "last_rack": "string",
+    "by_storages": [
+      {
+        "storage_id": 50,
+        "amount": 0,
+        "reserved": 0,
+        "moving_amount": 0,
+        "moving_reserved": 0
+      }
+    ],
+    "pictures_urls": [
+      "string"
+    ],
+    "video_url": "string",
+    "chars": {
+      "condition": "string",
+      "comment": "string",
+      "note": "string",
+      "note2": "string",
+      "note3": "string",
+      "comment_for_advert": "string",
+      "title_for_advert": "string",
+      "dimensions": "string",
+      "weight": "string",
+      "package_dimensions": "string",
+      "package_weight": "string",
+      "tnved": "string",
+      "okpd2": "string",
+      "origin_country": "string",
+      "compliance_doc_number": "string",
+      "compliance_doc_date": "string",
+      "compliance_sgr_number": "string",
+      "compliance_sgr_date": "string",
+      "compliance_doc_not_required": "string",
+      "tag_for_export": "string",
+      "chars_part": {
+        "partname_id": "string",
+        "partname_name": "string",
+        "carsrc": "string",
+        "carsrc_mark": "string",
+        "carsrc_model": "string",
+        "carsrc_body": "string",
+        "carsrc_motor": "string",
+        "carsrc_year": "string",
+        "carsrc_complection": "string",
+        "front_back": "string",
+        "left_right": "string",
+        "color": "string",
+        "marking": "string",
+        "manufacturer": "string",
+        "mfrnumber": "string",
+        "crossnumbers": "string"
+      },
+      "chars_wheel": {
+        "wheel_part": "string",
+        "wheel_set_number": "string",
+        "wheel_disk_diameter": "string",
+        "tire_producer": "string",
+        "tire_model": "string",
+        "tire_season": "string",
+        "tire_width": "string",
+        "tire_height": "string",
+        "tire_speed_index": "string",
+        "tire_load_coef": "string",
+        "tire_produce_date": "string",
+        "tire_wearout": "string",
+        "tire_vehicle_type": "string",
+        "tire_protector_type": "string",
+        "tire_lt": "string",
+        "tire_runflat": "string",
+        "tire_cord_type": "string",
+        "tire_marking_type": "string",
+        "disk_producer": "string",
+        "disk_model": "string",
+        "disk_type": "string",
+        "disk_width": "string",
+        "disk_pcd": "string",
+        "disk_et": "string",
+        "disk_dia": "string",
+        "disk_mfrnumber": "string"
+      }
+    }
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Товар не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PRODUCT_NOT_FOUND",
+    "message": "Товар не найден"
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getProductDocuments
+Документы, в которых участвует товар
+
+Parameters
+Try it out
+Name	Description
+id *
+integer
+(query)
+id товара
+
+id
+min_created_at
+string
+(query)
+Документ создан не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Документ создан не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+with
+array[string]
+(query)
+Блоки расширения ответа: cost — over_cost_sum документа и item_cost позиции (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : cost
+
+--cost
+Responses
+Code	Description
+200	
+По одной записи на каждую позицию товара. Документ с несколькими позициями этого товара вернётся несколько раз.
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "string",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.324Z",
+          "updated_at": "2026-12-15T12:02:30.324Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ],
+      "item_amount": 0,
+      "item_cost": 0
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getProductPriceLog
+История изменения цены товара
+
+Parameters
+Try it out
+Name	Description
+id *
+integer
+(query)
+id товара
+
+id
+min_updated_at
+string
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+Responses
+Code	Description
+200	
+История изменения розничной цены товара
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "log": [
+    {
+      "id": 1,
+      "product_id": 1,
+      "user_id": 0,
+      "old_price": 0,
+      "new_price": 0,
+      "source": "string",
+      "created_at": "2026-12-15T12:02:30.331Z"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getProductFieldLog
+История изменения полей товара
+
+Parameters
+Try it out
+Name	Description
+field
+string
+(query)
+Имя поля из chars[].field_name в ответе GET /getCategoryChars, например partname_id, comment или name.
+
+field
+id *
+integer
+(query)
+id товара
+
+id
+min_updated_at
+string
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+Responses
+Code	Description
+200	
+Записи журнала изменений полей (кроме цены и применимости)
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "log": [
+    {
+      "id": 1,
+      "product_id": 1,
+      "user_id": 0,
+      "field": "string",
+      "old_value": "string",
+      "new_value": "string",
+      "source": "string",
+      "created_at": "2026-12-15T12:02:30.336Z"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/addProductPictures
+Добавление фотографий товара
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+multipart/form-data
+Фотографии добавляются в конец карточки товара в порядке отправки. В карточке может быть до 30 фотографий с учётом уже загруженных.
+
+product_id *
+integer
+Идентификатор товара.
+
+photos[] *
+array
+От 1 до 30 файлов JPEG, до 300 КиБ каждый. До 800 пикселей по большей стороне.
+
+Responses
+Code	Description
+200	
+Добавленные фотографии в порядке передачи. URL совпадают с getProduct.
+
+Example Value
+Schema
+{
+  "product_id": 1,
+  "pictures": [
+    {
+      "picture_id": 1,
+      "url": "string"
+    }
+  ]
+}
+400	
+Если хотя бы один файл не прошёл проверку, в карточку не добавится ни одной фотографии.
+
+Возможные коды — PHOTOS_REQUIRED, TOO_MANY_PHOTOS, PHOTO_TOO_LARGE, INVALID_PHOTO, PHOTO_DIMENSIONS_EXCEEDED, PRODUCT_PHOTO_LIMIT_EXCEEDED.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PHOTO_DIMENSIONS_EXCEEDED",
+    "message": "Фото №2 «back.jpg» имеет размер 800×801 пикселей. Максимум — 800×800.",
+    "details": {
+      "file_number": 2,
+      "filename": "back.jpg",
+      "width": 800,
+      "height": 801,
+      "max_width": 800,
+      "max_height": 800
+    }
+  }
+}
+401	
+Требуется Bearer-токен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для редактирования товаров или загрузка заблокирована биллингом.
+
+Для товара в черновике поступления достаточно права управлять поступлениями, если ручной учёт остатков выключен и остаток товара не больше нуля.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Товар не найден в текущей компании.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Некорректный product_id или неизвестное поле.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/setProducts
+Редактирование товаров по ids
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "ids": [
+    0
+  ],
+  "dry_run": false,
+  "fields": [
+    {
+      "field": "partname_id",
+      "action": "set",
+      "value": "15"
+    },
+    {
+      "field": "lr",
+      "action": "set",
+      "value": "L"
+    },
+    {
+      "field": "mfrnumber",
+      "action": "set",
+      "value": "OEM1"
+    },
+    {
+      "field": "carsrc",
+      "action": "set",
+      "value": "42"
+    },
+    {
+      "field": "price",
+      "action": "set",
+      "value": 100
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Результат: matched_count — товары из ids, не в архиве, updated_count — изменённые (0 при dry_run)
+
+Example Value
+Schema
+{
+  "matched_count": 0,
+  "updated_count": 0
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для изменения выбранных полей. Для редактирования характеристик нужно право редактировать товары, для изменения розничной цены — право управлять ценами.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте параметры и значения полей товара. Ошибки отдельных полей могут вернуться в error.details.error_fields.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Контрагенты
+
+
+GET
+/getContractors
+Контрагенты
+
+Parameters
+Try it out
+Name	Description
+name
+string
+(query)
+Фильтр по name. По умолчанию — поиск подстроки; значение в двойных кавычках — полное совпадение, {текст} — подстрока, !"" — непустое значение
+
+name
+phone
+string
+(query)
+Фильтр по phone. По умолчанию — поиск подстроки; значение в двойных кавычках — полное совпадение, {текст} — подстрока, !"" — непустое значение
+
+phone
+email
+string
+(query)
+Фильтр по email. По умолчанию — поиск подстроки; значение в двойных кавычках — полное совпадение, {текст} — подстрока, !"" — непустое значение
+
+email
+manager_comment
+string
+(query)
+Фильтр по manager_comment. По умолчанию — поиск подстроки; значение в двойных кавычках — полное совпадение, {текст} — подстрока, !"" — непустое значение
+
+manager_comment
+order
+string
+(query)
+Сортировка по id
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "contractors": [
+    {
+      "id": 1,
+      "name": "string",
+      "type": "person",
+      "phone": "string",
+      "email": "string",
+      "manager_comment": "string",
+      "balance": 0
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/setContractor
+Создание или изменение контрагента
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "name": "string",
+  "type": "person",
+  "id": 1,
+  "phone": "string",
+  "email": "string",
+  "manager_comment": "string",
+  "legal_data": {
+    "name": "string",
+    "legal_address": "string",
+    "real_address": "string",
+    "inn": "string",
+    "kpp": "string",
+    "bank_name": "string",
+    "bik": "string",
+    "checking_account": "string",
+    "correspondent_account": "string",
+    "phone": "string"
+  },
+  "print_comment": "string"
+}
+Responses
+Code	Description
+200	
+Сохранённый контрагент в поле contractor.
+
+Example Value
+Schema
+{
+  "contractor": {
+    "id": 1,
+    "name": "string",
+    "type": "person",
+    "phone": "string",
+    "email": "string",
+    "manager_comment": "string",
+    "balance": 0
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Не удалось сохранить контрагента. Проверьте формат телефона и электронной почты и убедитесь, что номер не принадлежит другому контрагенту. Системного контрагента редактировать нельзя.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Документы
+
+
+GET
+/getIncomes
+Поступления
+
+Parameters
+Try it out
+Name	Description
+min_sum
+number($double)
+(query)
+Сумма не менее; без права просмотра себестоимости — 403
+
+min_sum
+max_sum
+number($double)
+(query)
+Сумма не более; без права просмотра себестоимости — 403
+
+max_sum
+order_by
+string
+(query)
+Поле сортировки; направление — параметр order; order_by=sum без права просмотра себестоимости — 403
+
+Available values : id, created_at, updated_at, number, sum, state
+
+
+--
+numbers
+array[string]
+(query)
+Номера документов, пакетный поиск (до 100 за запрос)
+
+states
+array[string]
+(query)
+Список статусов. Статус поступления: draft — черновик, complete — проведено, canceled — отменено.
+
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+manager_id
+integer
+(query)
+id ответственного
+
+manager_id
+with
+array[string]
+(query)
+Блоки расширения ответа: items — состав документа; files — файлы; lock_flag — признак блокировки locked; cost — over_cost_sum документа и цена позиции cost (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : items, files, lock_flag, cost
+
+--itemsfileslock_flagcost
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Поступления: {offset, limit, found, documents: [Income]}
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "draft",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.378Z",
+          "updated_at": "2026-12-15T12:02:30.378Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ]
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost, min_sum, max_sum и сортировки order_by=sum требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/incomeCreate
+Создание черновика поступления
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "storage_id": 1,
+  "comment": "string"
+}
+Responses
+Code	Description
+200	
+Черновик поступления создан: {document}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.384Z",
+        "updated_at": "2026-12-15T12:02:30.384Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+409	
+В режиме ручного учёта остатков нельзя создавать поступления.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Укажите существующий storage_id. Длина comment — до 1000 символов.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/incomeCreateProduct
+Создание товара в поступлении
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "type": "part",
+  "price": 0,
+  "cost": 0,
+  "amount": 1,
+  "force_similar": false,
+  "fields": [
+    {
+      "field": "partname_id",
+      "value": "15"
+    },
+    {
+      "field": "lr",
+      "value": "L"
+    },
+    {
+      "field": "mfrnumber",
+      "value": "OEM1"
+    },
+    {
+      "field": "carsrc",
+      "value": "42"
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Товар создан и добавлен в поступление
+
+Example Value
+Schema
+{
+  "product_id": 1,
+  "document_item_id": 1,
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.391Z",
+        "updated_at": "2026-12-15T12:02:30.391Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Поступление не найдено.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Нужен черновик. В режиме ручного учёта остатков добавление недоступно. Если найдены похожие запчасти, их id — в error.details.product_ids. Чтобы всё равно создать товар, передайте force_similar=true.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Допустим только type=part. Количество amount — целое от 1. Для количества больше 1 укажите в fields характеристику used со значением new.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/incomeAddItems
+Добавление существующих товаров в поступление
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "items": [
+    {
+      "product_id": 1,
+      "amount": 1,
+      "cost": 0
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Товары добавлены: {document, item_ids}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.398Z",
+        "updated_at": "2026-12-15T12:02:30.398Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  },
+  "item_ids": [
+    0
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Поступление не найдено.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Добавлять товары можно только в черновик. В поступлении допускается до 600 позиций. Каждый товар б/у добавляйте отдельной позицией с количеством 1.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте параметры позиций. Каждый product_id должен указывать на существующий складской товар.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/incomeComplete
+Проведение поступления
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1
+}
+Responses
+Code	Description
+200	
+Поступление проведено: {document}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.404Z",
+        "updated_at": "2026-12-15T12:02:30.404Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Поступление не найдено.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Провести можно только черновик поступления с указанным складом.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+
+POST
+/incomeRevert
+Отмена проводки поступления в черновик
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1
+}
+Responses
+Code	Description
+200	
+Проводка поступления отменена, документ снова черновик: {document}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.410Z",
+        "updated_at": "2026-12-15T12:02:30.410Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для отмены проводки поступления.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Поступление не найдено.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Поступление не проведено, заблокировано или проводку нельзя отменить для отдельных товаров. Их id могут вернуться в error.details.problem_product_ids.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+
+POST
+/incomeEditData
+Изменение данных поступления
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "shipment_id": 0,
+  "storage_id": 1,
+  "comment": "string"
+}
+Responses
+Code	Description
+200	
+Данные поступления изменены: {document}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "over_cost_sum": 0,
+    "storage_id": 1,
+    "aim_storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "shipment_id": 1,
+    "sale_number": "string",
+    "delivery_comment": "string",
+    "sale_source_id": 1,
+    "source": "string",
+    "source_id": "string",
+    "comment": "string",
+    "locked": true,
+    "items": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "product_id": 1,
+        "partname_id": 1,
+        "name": "string",
+        "amount": 0,
+        "cost": 0,
+        "price": 0,
+        "sum": 0,
+        "storage_id": 1,
+        "state": "string",
+        "created_at": "2026-12-15T12:02:30.416Z",
+        "updated_at": "2026-12-15T12:02:30.416Z"
+      }
+    ],
+    "files": [
+      {
+        "id": 1,
+        "name": "string",
+        "size": 0,
+        "url": "string"
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для изменения поступления.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Поступление не найдено.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Изменить storage_id можно только у черновика поступления.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте значения shipment_id, storage_id и comment. Нужно изменить хотя бы одно поле. Длина comment — до 1000 символов.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getSales
+Сделки
+
+Parameters
+Try it out
+Name	Description
+contractor_ids
+array[integer]
+(query)
+id контрагентов
+
+storage_id
+integer
+(query)
+id склада
+
+storage_id
+min_sum
+number($double)
+(query)
+Сумма не менее
+
+min_sum
+max_sum
+number($double)
+(query)
+Сумма не более
+
+max_sum
+delivery_comment
+string
+(query)
+Поиск по комментарию к доставке; точное совпадение
+
+delivery_comment
+source
+string
+(query)
+Фильтр по источнику сделки; точное совпадение
+
+source
+order_by
+string
+(query)
+Поле сортировки; направление — параметр order
+
+Available values : id, created_at, updated_at, number, sum, state
+
+
+--
+numbers
+array[string]
+(query)
+Номера документов, пакетный поиск (до 100 за запрос)
+
+states
+array[string]
+(query)
+Список статусов сделок.
+
+Available values : draft, reserve, readytoissue, packed, goingtotc, issued, issuedtotc, complete, canceled
+
+--draftreservereadytoissuepackedgoingtotcissuedissuedtotccompletecanceled
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+manager_id
+integer
+(query)
+id ответственного
+
+manager_id
+with
+array[string]
+(query)
+Блоки расширения ответа: items — состав документа; files — файлы; lock_flag — признак блокировки locked; cost — over_cost_sum документа и цена позиции cost (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : items, files, lock_flag, cost
+
+--itemsfileslock_flagcost
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Сделки: {offset, limit, found, documents: [Sale]}
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "string",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.435Z",
+          "updated_at": "2026-12-15T12:02:30.435Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ],
+      "paid": 0
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getSalesItems
+Позиции сделок единым списком
+
+Parameters
+Try it out
+Name	Description
+order
+string
+(query)
+Сортировка по id позиции
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+document_ids
+array[integer]
+(query)
+Сделки, по которым выбрать позиции (до 100)
+
+with_removed_items
+boolean
+(query)
+Включить позиции, удалённые из сделки или перенесённые в другой документ.
+
+Default value : false
+
+
+false
+min_created_at
+string($date-time)
+(query)
+Позиция создана не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_created_at
+string($date-time)
+(query)
+Позиция создана не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+min_updated_at
+string($date-time)
+(query)
+Позиция изменена не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Позиция изменена не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+with
+array[string]
+(query)
+cost добавляет цену единицы со скидкой. Требуется право просмотра себестоимости.
+
+Available values : cost
+
+--cost
+states
+array[string]
+(query)
+Состояния позиций сделки (до 10), например reserved,issued
+
+Responses
+Code	Description
+200	
+Позиции сделок в items, номер сделки — в document_number каждой позиции. found — всего найдено, offset и limit — параметры страницы.
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "items": [
+    {
+      "id": 1,
+      "document_id": 10,
+      "document_number": "10",
+      "product_id": 25,
+      "partname_id": 15,
+      "name": "Дверь",
+      "amount": 1,
+      "price": 5000,
+      "sum": 4500,
+      "storage_id": 2,
+      "state": "reserved",
+      "created_at": "2026-12-03T09:00:00+00:00",
+      "updated_at": "2026-12-03T09:15:00+00:00"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/isDocumentLocked
+Проверка блокировки документа
+
+Parameters
+Try it out
+Name	Description
+document_id *
+integer
+(query)
+id документа
+
+document_id
+Responses
+Code	Description
+200	
+Признак блокировки: {document_id, locked}
+
+Example Value
+Schema
+{
+  "document_id": 1,
+  "locked": true
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Документ не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getReturns
+Возвраты
+
+Parameters
+Try it out
+Name	Description
+storage_id
+integer
+(query)
+id склада
+
+storage_id
+min_sum
+number($double)
+(query)
+Сумма не менее
+
+min_sum
+max_sum
+number($double)
+(query)
+Сумма не более
+
+max_sum
+order_by
+string
+(query)
+Поле сортировки; направление — параметр order
+
+Available values : id, created_at, updated_at, number, sum, state
+
+
+--
+numbers
+array[string]
+(query)
+Номера документов, пакетный поиск (до 100 за запрос)
+
+states
+array[string]
+(query)
+Список статусов документов (draft, complete, canceled).
+
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+manager_id
+integer
+(query)
+id ответственного
+
+manager_id
+with
+array[string]
+(query)
+Блоки расширения ответа: items — состав документа; files — файлы; lock_flag — признак блокировки locked; cost — over_cost_sum документа и цена позиции cost (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : items, files, lock_flag, cost
+
+--itemsfileslock_flagcost
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Возвраты: {offset, limit, found, documents: [Return]}
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "string",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.467Z",
+          "updated_at": "2026-12-15T12:02:30.467Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ]
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getWriteoffs
+Списания
+
+Parameters
+Try it out
+Name	Description
+storage_id
+integer
+(query)
+id склада
+
+storage_id
+min_sum
+number($double)
+(query)
+Сумма не менее
+
+min_sum
+max_sum
+number($double)
+(query)
+Сумма не более
+
+max_sum
+order_by
+string
+(query)
+Поле сортировки; направление — параметр order
+
+Available values : id, created_at, updated_at, number, sum, state
+
+
+--
+numbers
+array[string]
+(query)
+Номера документов, пакетный поиск (до 100 за запрос)
+
+states
+array[string]
+(query)
+Список статусов документов (draft, complete, canceled).
+
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+manager_id
+integer
+(query)
+id ответственного
+
+manager_id
+with
+array[string]
+(query)
+Блоки расширения ответа: items — состав документа; files — файлы; lock_flag — признак блокировки locked; cost — over_cost_sum документа и цена позиции cost (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : items, files, lock_flag, cost
+
+--itemsfileslock_flagcost
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Списания: {offset, limit, found, documents: [Writeoff]}
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "string",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.482Z",
+          "updated_at": "2026-12-15T12:02:30.482Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ]
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getMovings
+Перемещения
+
+Parameters
+Try it out
+Name	Description
+storage_id
+integer
+(query)
+id склада отправления
+
+storage_id
+aim_storage_id
+integer
+(query)
+id склада приёмки
+
+aim_storage_id
+min_sum
+number($double)
+(query)
+Сумма не менее
+
+min_sum
+max_sum
+number($double)
+(query)
+Сумма не более
+
+max_sum
+order_by
+string
+(query)
+Поле сортировки; направление — параметр order
+
+Available values : id, created_at, updated_at, number, sum, state
+
+
+--
+numbers
+array[string]
+(query)
+Номера документов, пакетный поиск (до 100 за запрос)
+
+states
+array[string]
+(query)
+Список статусов документов (preparing_moving, ready_moving, moving, complete, canceled).
+
+min_updated_at
+string($date-time)
+(query)
+Изменён не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_updated_at
+string($date-time)
+(query)
+Изменён не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+manager_id
+integer
+(query)
+id ответственного
+
+manager_id
+with
+array[string]
+(query)
+Блоки расширения ответа: items — состав документа; files — файлы; lock_flag — признак блокировки locked; cost — over_cost_sum документа и цена позиции cost (цена со скидкой, не закупочная себестоимость); без права просмотра себестоимости запрос cost даёт 403
+
+Available values : items, files, lock_flag, cost
+
+--itemsfileslock_flagcost
+order
+string
+(query)
+Направление сортировки (поле — order_by)
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Перемещения: {offset, limit, found, documents: [Moving]}
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "documents": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "number": "string",
+      "type": "sale",
+      "state": "string",
+      "sum": 0,
+      "over_cost_sum": 0,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "contractor_id": 1,
+      "contractor_name": "string",
+      "manager_id": 0,
+      "manager_name": "string",
+      "shipment_id": 1,
+      "sale_number": "string",
+      "delivery_comment": "string",
+      "sale_source_id": 1,
+      "source": "string",
+      "source_id": "string",
+      "comment": "string",
+      "locked": true,
+      "items": [
+        {
+          "id": 1,
+          "document_id": 1,
+          "product_id": 1,
+          "partname_id": 1,
+          "name": "string",
+          "amount": 0,
+          "cost": 0,
+          "price": 0,
+          "sum": 0,
+          "storage_id": 1,
+          "state": "string",
+          "created_at": "2026-12-15T12:02:30.497Z",
+          "updated_at": "2026-12-15T12:02:30.497Z"
+        }
+      ],
+      "files": [
+        {
+          "id": 1,
+          "name": "string",
+          "size": 0,
+          "url": "string"
+        }
+      ]
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для with=cost требуется право просмотра себестоимости.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getDocumentPaidSources
+Оплаты документа в разрезе источников платежа
+
+Parameters
+Try it out
+Name	Description
+document_id *
+integer
+(query)
+Документ (сделка или возврат); оплаты агрегируются по базовой сделке и её возвратам
+
+document_id
+Responses
+Code	Description
+200	
+document_id — запрошенный документ, paid_sources — суммы по источникам для сделки и её возвратов. При оплате с баланса paysource_id и paysource_name равны null.
+
+Example Value
+Schema
+{
+  "document_id": 1,
+  "paid_sources": [
+    {
+      "paysource_id": 1,
+      "paysource_name": "string",
+      "sum": 0
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Документ не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Укажите document_id сделки (sale) или возврата (return).
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Платежи
+
+
+GET
+/getOrders
+Платежи
+
+Чеки
+
+
+GET
+/getReceipts
+Фискальные чеки
+
+Parameters
+Try it out
+Name	Description
+for_sale_document
+string
+(query)
+Номер сделки, для которой будут найдены связанные записи, включая её возвраты
+
+for_sale_document
+order
+string
+(query)
+Сортировка по id
+
+Available values : asc, desc
+
+
+--
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+ids
+array[integer]
+(query)
+Список id
+
+min_id
+integer
+(query)
+min_id
+max_id
+integer
+(query)
+max_id
+min_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+max_created_at
+string
+(query)
+Время в UTC, до секунд, без Z и смещения.
+
+2021-10-27T00:00:00
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "receipts": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "sum": 0,
+      "sum_electron": 0,
+      "sum_cash": 0,
+      "tax_system": 0,
+      "state": "pending",
+      "operation_type": "SALE_PAY",
+      "payment_type": "CASH",
+      "cashmachine_number": "string",
+      "order_id": 0,
+      "contractor_id": 0,
+      "document_id": 0,
+      "document_type": "string",
+      "document_number": "string",
+      "customer_contact": "string",
+      "cashier_string": "string"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getReceipt
+Фискальный чек по идентификатору
+
+Parameters
+Try it out
+Name	Description
+id *
+integer
+(query)
+id чека
+
+id
+Responses
+Code	Description
+200	
+Фискальный чек в поле receipt.
+
+Example Value
+Schema
+{
+  "receipt": {
+    "id": 1,
+    "state": "pending",
+    "type": "pay",
+    "sum": 0,
+    "sum_cash": 0,
+    "sum_electron": 0,
+    "fiscal_storage": "string",
+    "fiscal_document": 1,
+    "fiscal_sign": "string",
+    "fiscal_date": "2026-12-15T12:02:30.514Z",
+    "document_id": 0,
+    "order_id": 0,
+    "contractor_id": 0,
+    "customer_contact": "string",
+    "cashier_string": "string",
+    "document_number": "string",
+    "created_at": "2026-12-15T12:02:30.514Z",
+    "tax_system": 1
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Чек не найден.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Служебные
+
+
+GET
+/getCompanySettings
+Настройки компании
+
+Parameters
+Try it out
+No parameters
+
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "company": {
+    "id": 1,
+    "name": "string",
+    "host": "string",
+    "timezone_name": "string",
+    "timezone_offset_seconds": 0
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/batch
+Пакетное выполнение GET-методов
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "request": [
+    {
+      "method": "getProducts",
+      "params": {
+        "ids": [
+          10,
+          20
+        ],
+        "storage_ids": "1,2"
+      }
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Результаты в порядке request. Ошибка отдельного вызова, например {"error":"VALIDATION_FAILED"}, не прерывает пакет.
+
+Example Value
+Schema
+{
+  "response": [
+    {}
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+В request передайте от 1 до 100 вызовов. Для каждого укажите method.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Аналитика и аудит
+
+
+GET
+/getOperations
+Журнал операций по документам
+
+Parameters
+Try it out
+Name	Description
+document_id
+integer
+(query)
+id базового документа
+
+document_id
+document_number
+string
+(query)
+Номер базового документа; точное совпадение
+
+document_number
+document_type
+string
+(query)
+Тип базового документа
+
+Available values : sale, return, income, moving, writeoff
+
+
+--
+min_created_at
+string($date-time)
+(query)
+Операция создана не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_created_at
+string($date-time)
+(query)
+Операция создана не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-28T00:00:00
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "operations": [
+    {
+      "id": 1,
+      "name": "sale_create",
+      "document_id": 1,
+      "document_type": "string",
+      "user_id": 0,
+      "created_at": "2021-10-25T00:00:00+00:00"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+GET
+/getInventoryChanges
+Движение товаров
+
+Parameters
+Try it out
+Name	Description
+min_created_at
+string($date-time)
+(query)
+Запись создана не ранее (UTC, до секунд, без Z и смещения)
+
+2021-10-27T00:00:00
+max_created_at
+string($date-time)
+(query)
+Запись создана не позднее (UTC, до секунд, без Z и смещения)
+
+2021-10-28T00:00:00
+product_id
+integer
+(query)
+id товара
+
+product_id
+storage_id
+integer
+(query)
+id склада
+
+storage_id
+created_by
+integer
+(query)
+id пользователя — автор записи
+
+created_by
+limit
+integer
+(query)
+limit
+offset
+integer
+(query)
+offset
+Responses
+Code	Description
+200	
+Успешный ответ
+
+Example Value
+Schema
+{
+  "offset": 500000,
+  "limit": 500,
+  "found": 0,
+  "changes": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "product_id": 1,
+      "storage_id": 1,
+      "aim_storage_id": 1,
+      "amount": 0,
+      "cost": 0,
+      "income_item_id": 1,
+      "income_cost": 0,
+      "income_over_cost": 0,
+      "document_id": 1,
+      "document_number": "string",
+      "document_type": "string",
+      "document_item_id": 1,
+      "base_document_id": 1,
+      "base_document_number": "string",
+      "base_document_type": "string",
+      "moving_id": 1,
+      "moving_number": "string",
+      "moving_item_id": 1,
+      "operation_id": "string",
+      "operation_type": "sale_issue"
+    }
+  ]
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте имена, типы и сочетания параметров запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+Сделки (операции)
+
+
+POST
+/saleCreate
+Создание сделки
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "contractor_id": 1,
+  "storage_id": 1,
+  "manager_id": 1,
+  "sale_source_id": 1,
+  "delivery_comment": "string",
+  "comment": "string",
+  "source": "string",
+  "source_id": "string",
+  "source_data": {},
+  "reserve": false,
+  "items": [
+    {
+      "product_id": 1,
+      "amount": 0.01,
+      "cost": 0,
+      "storage_id": 1
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Сделка создана: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для цены позиции, отличной от розничной, требуется право на скидку.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Недопустимый склад или источник сделки, больше 200 позиций либо недостаточно товара при reserve=true. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Некорректные параметры или отклонены все позиции. Во втором случае причины указаны в error.details.items.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleAddItems
+Добавление позиций в сделку
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "items": [
+    {
+      "product_id": 1,
+      "amount": 0.01,
+      "cost": 0,
+      "storage_id": 1
+    }
+  ]
+}
+Responses
+Code	Description
+200	
+Позиции добавлены: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Статус сделки не допускает добавления позиций или превышен лимит в 200 позиций. Если товара для резерва недостаточно, см. error.details.items. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Некорректные параметры или отклонены все позиции. Во втором случае причины указаны в error.details.items.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleRemoveItems
+Удаление позиций из сделки
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "item_ids": [
+    0
+  ]
+}
+Responses
+Code	Description
+200	
+Позиции удалены: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Удалять позиции можно только из черновика или зарезервированной сделки. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте item_ids. Все позиции должны принадлежать сделке document_id.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleEditData
+Изменение данных сделки
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "contractor_id": 1,
+  "storage_id": 1,
+  "manager_id": 1,
+  "sale_source_id": 1,
+  "delivery_comment": "string",
+  "print_delivery_comment": true,
+  "comment": "string",
+  "source": "string"
+}
+Responses
+Code	Description
+200	
+Данные сделки: {document, items_errors, reservation}. Если значения уже сохранены, ответ также успешен.
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Статус сделки не допускает изменения или указан недопустимый источник сделки. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте поля сделки и значения в теле запроса.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleEditItemCost
+Изменение цены позиции
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "item_id": 1,
+  "cost": 0
+}
+Responses
+Code	Description
+200	
+Цена позиции изменена: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Для изменения цены позиции требуется право на скидку в сделках.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Изменение цены недоступно в текущем состоянии сделки или позиции. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте цену и item_id. Позиция должна принадлежать сделке document_id.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleEditItemAmount
+Изменение количества позиции
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "item_id": 1,
+  "amount": 2
+}
+Responses
+Code	Description
+200	
+Количество позиции изменено: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Состояние сделки или позиции не допускает изменения количества либо не хватает товара для увеличения резерва. Сведения о нехватке — в error.details.items. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Передайте положительное целое amount и item_id позиции из сделки document_id.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleReserve
+Резерв товара по сделке
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "reserve_till": "2026-12-15T12:02:30.588Z"
+}
+Responses
+Code	Description
+200	
+Сделка зарезервирована: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Резерв доступен только для черновика. Если товара недостаточно, сведения о позициях возвращаются в error.details.items. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Проверьте document_id и формат reserve_till, если передаёте срок резерва.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/salePay
+Приём оплаты по сделке
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "paid": 0,
+  "paysource_id": 1,
+  "sum": 0.01,
+  "sum_by_paysources": [
+    {
+      "paysource_id": 1,
+      "sum": 0.01
+    }
+  ],
+  "pay_from_balance": false,
+  "paysource_payment_id": "string",
+  "paysource_info": {},
+  "comment": "string"
+}
+Responses
+Code	Description
+200	
+Оплата принята. Поле orders содержит все приходные ордера сделки.
+
+Example Value
+Schema
+{
+  "orders": [
+    {
+      "id": 1,
+      "created_at": "2021-10-25T00:00:00+00:00",
+      "created_by": 0,
+      "updated_at": "2021-10-25T00:00:00+00:00",
+      "updated_by": 0,
+      "type": "income",
+      "sum": 0,
+      "paysource_id": 1,
+      "paysource_type": "na",
+      "contractor_id": 0,
+      "document_id": 0,
+      "document_number": "string",
+      "document_type": "",
+      "comment": "string"
+    }
+  ],
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для приёма платежа по сделке.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Оплата доступна в статусе reserve. Проверьте источник, остаток к оплате и средства при оплате с баланса. Повторный paysource_payment_id у того же источника недопустим. В режиме ручного учёта остатков операция недоступна. Если значение paid в запросе отличается от текущей оплаченной суммы сделки, API возвращает SALE_PAID_MISMATCH.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Некорректные параметры запроса. Передайте один из параметров paysource_id, pay_from_balance и sum_by_paysources.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleRefund
+Возврат оплаты по сделке
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1,
+  "paid": 1000,
+  "sum": 0.01,
+  "sum_by_paysources": [
+    {
+      "paysource_id": 1,
+      "sum": 0.01
+    }
+  ],
+  "pay_to_balance": false,
+  "paysource_info": {}
+}
+Responses
+Code	Description
+200	
+Оплата возвращена: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для возврата оплаты по сделке.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Статус сделки не допускает возврата, сумма превышает оплаченную или источник платежа недоступен. В режиме ручного учёта остатков операция недоступна. Если значение paid в запросе отличается от текущей оплаченной суммы сделки, API возвращает SALE_PAID_MISMATCH.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Выберите один способ возврата: pay_to_balance=true или sum_by_paysources. Сумма по источникам должна совпадать с sum.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleIssue
+Выдача сделки
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1
+}
+Responses
+Code	Description
+200	
+Сделка выдана: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+403	
+Недостаточно прав для выдачи товаров по сделке.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Для выдачи нужна полная оплата. Статус сделки и состояние её позиций должны допускать выдачу. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Передайте положительный целый document_id.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+POST
+/saleCancel
+Отмена сделки
+
+Parameters
+Try it out
+No parameters
+
+Request body
+
+application/json
+Example Value
+Schema
+{
+  "document_id": 1
+}
+Responses
+Code	Description
+200	
+Сделка отменена: {document, items_errors, reservation}
+
+Example Value
+Schema
+{
+  "document": {
+    "id": 1,
+    "number": "string",
+    "type": "sale",
+    "state": "draft",
+    "sum": 0,
+    "storage_id": 1,
+    "contractor_id": 1,
+    "contractor_name": "string",
+    "manager_id": 0,
+    "manager_name": "string",
+    "delivery_comment": "string",
+    "source": "string",
+    "created_at": "2021-10-25T00:00:00+00:00",
+    "created_by": 0,
+    "updated_at": "2021-10-25T00:00:00+00:00",
+    "updated_by": 0,
+    "paid": 0
+  },
+  "items_errors": [
+    {
+      "index": 0,
+      "product_id": 1,
+      "code": "PRODUCT_NOT_FOUND",
+      "message": "string"
+    }
+  ],
+  "reservation": {
+    "reserved": true,
+    "items_errors": [
+      {
+        "product_id": 1,
+        "required": 0,
+        "available": 0,
+        "storage_id": 1
+      }
+    ]
+  }
+}
+401	
+Токен не передан или недействителен.
+
+Example Value
+Schema
+{
+  "code": 401,
+  "message": "string"
+}
+404	
+Сделка не найдена.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+409	
+Статус сделки или её позиций не допускает отмены либо осталась невозвращённая оплата, в том числе по чекам. В зависимости от причины см. error.details.current_state или error.details.paid. В режиме ручного учёта остатков операция недоступна.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+413	
+Тело запроса превышает 5 МиБ.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "Request body must not exceed 5242880 bytes",
+    "details": {
+      "max_bytes": 5242880
+    }
+  }
+}
+422	
+Передайте положительный целый document_id.
+
+Example Value
+Schema
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+
+Schemas
+Storage{
+id*	integer
+minimum: 1
+name*	string
+is_hidden*	boolean
+is_income_point*	boolean
+is_issue_point*	boolean
+}
+GetStoragesResponseDTO{
+storages*	[...]
+}
+Paysource{
+id*	integer
+minimum: 1
+name*	string
+type*	string
+is_archive*	boolean
+}
+GetPaysourcesResponseDTO{
+paysources*	[...]
+}
+CharFilter{
+field*	string
+Имя из chars[].field_name в getCategoryChars. Для partname_id в value передайте идентификатор наименования.
+
+value*	string
+Значение; точное совпадение
+
+}
+ProductByStorage{
+storage_id*	integer
+minimum: 1
+maximum: 50
+amount*	integer
+minimum: 0
+Количество товара физически находящегося на складе
+
+reserved*	integer
+minimum: 0
+Количество товара на складе зарезервированного под сделки
+
+moving_amount*	integer
+minimum: 0
+Количество товара перемещающегося на склад
+
+moving_reserved*	integer
+minimum: 0
+Количество товара перемещающегося на склад, но зарезервированного под сделки
+
+}
+ProductPartsChars{
+description:	
+Характеристики запчасти
+
+partname_id*	string
+nullable: true
+id наименования товара из getPartnames
+
+partname_name*	string
+nullable: true
+Наименование запчасти из справочника
+
+carsrc*	string
+nullable: true
+id донора из getCarsrcs
+
+carsrc_mark*	string
+nullable: true
+carsrc_model*	string
+nullable: true
+carsrc_body*	string
+nullable: true
+carsrc_motor*	string
+nullable: true
+carsrc_year*	string
+nullable: true
+carsrc_complection*	string
+nullable: true
+front_back*	string
+nullable: true
+Расположение запчасти (перед / зад)
+
+left_right*	string
+nullable: true
+Сторона запчасти (лево / право)
+
+color*	string
+nullable: true
+marking*	string
+nullable: true
+manufacturer*	string
+nullable: true
+mfrnumber*	string
+nullable: true
+crossnumbers*	string
+nullable: true
+}
+ProductWheelsChars{
+description:	
+Характеристики шин и дисков
+
+wheel_part*	string
+nullable: true
+wheel_set_number*	string
+nullable: true
+wheel_disk_diameter*	string
+nullable: true
+tire_producer*	string
+nullable: true
+tire_model*	string
+nullable: true
+tire_season*	string
+nullable: true
+tire_width*	string
+nullable: true
+tire_height*	string
+nullable: true
+tire_speed_index*	string
+nullable: true
+tire_load_coef*	string
+nullable: true
+tire_produce_date*	string
+nullable: true
+tire_wearout*	string
+nullable: true
+tire_vehicle_type*	string
+nullable: true
+tire_protector_type*	string
+nullable: true
+tire_lt*	string
+nullable: true
+tire_runflat*	string
+nullable: true
+tire_cord_type*	string
+nullable: true
+tire_marking_type*	string
+nullable: true
+disk_producer*	string
+nullable: true
+disk_model*	string
+nullable: true
+disk_type*	string
+nullable: true
+disk_width*	string
+nullable: true
+disk_pcd*	string
+nullable: true
+disk_et*	string
+nullable: true
+disk_dia*	string
+nullable: true
+disk_mfrnumber*	string
+nullable: true
+}
+ProductChars{
+description:	
+Характеристики товара при with=chars или with=chars_full. Ключи chars_part и chars_wheel присутствуют только при with=chars_full. Пустые и отключённые поля содержат null.
+
+condition*	string
+nullable: true
+comment*	string
+nullable: true
+note*	string
+nullable: true
+note2*	string
+nullable: true
+note3*	string
+nullable: true
+comment_for_advert*	string
+nullable: true
+title_for_advert*	string
+nullable: true
+dimensions*	string
+nullable: true
+Габариты товара в формате JSON, передаваемом строкой
+
+weight*	string
+nullable: true
+package_dimensions*	string
+nullable: true
+Габариты с упаковкой в формате JSON, передаваемом строкой
+
+package_weight*	string
+nullable: true
+tnved*	string
+nullable: true
+okpd2*	string
+nullable: true
+origin_country*	string
+nullable: true
+compliance_doc_number*	string
+nullable: true
+compliance_doc_date*	string
+nullable: true
+compliance_sgr_number*	string
+nullable: true
+compliance_sgr_date*	string
+nullable: true
+compliance_doc_not_required*	string
+nullable: true
+tag_for_export*	string
+nullable: true
+chars_part	ProductPartsChars{...}
+chars_wheel	ProductWheelsChars{...}
+}
+Product{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+Время создания товара (не поступления)
+
+name*	string
+type*	string
+Enum:
+Array [ 5 ]
+used*	string
+nullable: true
+oldbarcode*	string
+nullable: true
+price*	number
+minimum: 0
+Розничная цена
+
+install_price*	string
+nullable: true
+drom_discount_value*	number
+nullable: true
+Скидка товара на Дроме в процентах
+
+amount*	number
+minimum: 0
+Общее количество в наличии на всех складах и в перемещениях
+
+reserved*	number
+minimum: 0
+Общее количество на всех складах зарезервировано под сделки
+
+last_rack*	string
+Полка на которой лежит последний оприходованный товар
+
+in_storages*	string
+Названия складов на которых физически есть товары
+
+in_movings_to*	string
+Названия складов на которые товар сейчас перемещается
+
+by_storages*	[...]
+pictures_urls*	[...]
+video_url*	string($uri)
+nullable: true
+Полный URL видео товара
+
+chars	ProductChars{...}
+}
+GetProductsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+products*	[...]
+}
+ProductCard{
+id*	integer
+minimum: 1
+name*	string
+type*	string
+Enum:
+Array [ 5 ]
+used*	string
+nullable: true
+oldbarcode*	string
+nullable: true
+price*	number($double)
+Розничная цена товара.
+
+install_price*	string
+nullable: true
+drom_discount_value*	number
+nullable: true
+Скидка товара на Дроме в процентах
+
+amount*	number
+reserved*	number
+last_rack	string
+nullable: true
+Полка последнего оприходования товара.
+
+by_storages	[...]
+pictures_urls*	[...]
+video_url*	string($uri)
+nullable: true
+Полный URL видео товара
+
+chars	ProductChars{...}
+}
+GetProductResponseDTO{
+product*	ProductCard{...}
+}
+DocumentItem{
+id*	integer
+minimum: 1
+document_id*	integer
+minimum: 1
+product_id*	integer
+minimum: 1
+partname_id	integer
+minimum: 1
+nullable: true
+name*	string
+Наименование позиции, сохранённое в документе.
+
+amount*	number
+Количество
+
+cost	number
+Цена со скидкой, руб.; приходит только при with=cost
+
+price	number
+nullable: true
+Текущая розничная цена из карточки товара.
+
+sum	number
+Сумма позиции. Для поступлений поле доступно только с правом просмотра себестоимости.
+
+storage_id	integer
+minimum: 1
+nullable: true
+state	string
+nullable: true
+Состояние позиции (draft/buffer/reserved/issuing/issued/completed/wait_moving/removed/canceled/removed_to_other_income/removed_to_other_sale; для позиций перемещений — move_prepare/move_ready/move_moving)
+
+created_at	string($date-time)
+nullable: true
+updated_at	string($date-time)
+nullable: true
+}
+DocumentFile{
+id*	integer
+minimum: 1
+name*	string
+Имя файла
+
+size	integer($int64)
+nullable: true
+Размер, байт
+
+url	string($uri)
+nullable: true
+Ссылка для скачивания
+
+}
+Document{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+}
+ProductDocument{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+item_amount	number
+Количество товара в документе
+
+item_cost	number
+Цена товара в документе (цена со скидкой), руб.; приходит только при with=cost
+
+}
+GetProductDocumentsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+ProductPriceLogEntry{
+id*	integer
+minimum: 1
+product_id*	integer
+minimum: 1
+user_id	integer
+minimum: 0
+old_price	number($double)
+nullable: true
+Цена до изменения. Значение null означает, что цена установлена впервые или прежняя цена неизвестна.
+
+new_price	number($double)
+При прямой установке — новая цена. В остальных случаях — величина изменения в рублях или процентах либо шаг округления. Способ изменения в записи не указан.
+
+source	string
+nullable: true
+ui — изменение через веб-интерфейс Bazon, api-интеграция — изменение через API.
+
+created_at*	string($date-time)
+}
+GetProductPriceLogResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+log*	[...]
+}
+ProductEditLogEntry{
+id*	integer
+minimum: 1
+product_id*	integer
+minimum: 1
+user_id	integer
+minimum: 0
+field	string
+Имя поля из chars[].field_name в ответе GET /getCategoryChars, например partname_id, comment или name.
+
+old_value	string
+nullable: true
+new_value	string
+nullable: true
+source	string
+nullable: true
+ui — изменение через веб-интерфейс Bazon, api-интеграция — изменение через API.
+
+created_at*	string($date-time)
+}
+GetProductFieldLogResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+log*	[...]
+}
+AddProductPicturesRequest{
+product_id*	integer
+minimum: 1
+Идентификатор товара.
+
+photos[]*	[...]
+}
+AddedPicture{
+picture_id*	integer
+minimum: 1
+url*	string($uri)
+}
+AddProductPicturesResponse{
+product_id*	integer
+minimum: 1
+pictures*	[...]
+}
+SetProductsFieldAction{
+field*	string
+Для розничной цены передайте price. Для характеристики используйте имя из chars[].field_name в ответе GET /getCategoryChars для категории товара.
+
+action*	string
+Enum:
+Array [ 5 ]
+value*	{...}
+round	integer
+minimum: 1
+Шаг округления цены вверх для increment_percent и decrement_percent. По умолчанию — 100.
+
+}
+SetProductsRequest{
+ids*	[...]
+dry_run	boolean
+default: false
+Только посчитать затронутые товары, ничего не менять
+
+fields*	[...]
+}
+SetProductsResult{
+matched_count*	integer
+minimum: 0
+Товаров из ids, не в архиве
+
+updated_count	integer
+minimum: 0
+Изменённых товаров (0 при dry_run=true)
+
+}
+Partname{
+id*	integer
+minimum: 1
+created_at*	string
+example: 2021-10-25T00:00:00+00:00
+name*	string
+ethalon_name*	string
+nullable: true
+Эталонное наименование
+
+ethalon_category*	string
+example: Кузов / Двери
+nullable: true
+Категория
+
+}
+GetPartnamesResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+partnames*	[...]
+}
+Carsrc{
+id*	integer
+minimum: 1
+Идентификатор автомобиля-донора.
+
+created_at*	string($date-time)
+Время создания автомобиля
+
+number*	string
+Учётный номер донора. Если одному номеру соответствуют несколько доноров, для getCarsrc используйте id.
+
+mark*	string
+Марка автомобиля
+
+model*	string
+Модель автомобиля
+
+body*	string
+Кузов (модель) автомобиля
+
+motor*	string
+Двигатель (модель) автомобиля
+
+year*	string
+Год выпуска автомобиля
+
+steerwheel*	string
+Расположение руля
+
+Enum:
+Array [ 2 ]
+geartype*	string
+Тип коробки переключения передач
+
+Enum:
+Array [ 5 ]
+drivetype*	string
+Тип привода
+
+Enum:
+Array [ 4 ]
+gearbox*	string
+Модель КПП
+
+complection*	string
+Описание комплектации
+
+vin*	string
+VIN-номер, полный или частичный
+
+description*	string
+Публичное описание автомобиля
+
+note*	string
+Внутренняя заметка об автомобиле-доноре.
+
+mileage*	string
+Пробег
+
+color*	string
+Цвет / код краски, как в карточке донора
+
+cost	string
+Стоимость донора. Без права просмотра себестоимости поле отсутствует.
+
+video*	string
+Ссылка на видео
+
+pictures_urls*	[...]
+pictures_thumbs_urls*	[...]
+status*	string
+Подпись статуса
+
+status_code*	string
+Код статуса
+
+shipment*	string
+Поставка
+
+shipment_id*	integer
+id поставки
+
+generation_id*	integer
+Идентификатор поколения автомобиля
+
+gen_version_id*	integer
+Идентификатор рестайлинга автомобиля
+
+generation_name*	string
+Название поколения автомобиля
+
+gen_version_name*	string
+Название рестайлинга автомобиля
+
+}
+GetCarsrcsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+carsrcs*	[...]
+}
+GetCarsrcResponseDTO{
+carsrc*	Carsrc{...}
+}
+CategoryCharValue{
+value*	string
+name*	string
+}
+CategoryChar{
+field_name*	string
+Имя характеристики для fields[].field в запросах incomeCreateProduct и setProducts.
+
+name*	string
+required*	boolean
+value_kind*	string
+values — ключ values[].value; reference_id — id записи (для partname_id id из GET /getPartnames); text — текст; number — число строкой; json — JSON, у габаритов объект length, width, height, volume
+
+Enum:
+Array [ 5 ]
+values*	[...]
+}
+GetCategoryCharsResponse{
+chars*	[...]
+}
+User{
+id*	integer
+minimum: 1
+name*	string
+nickname*	string
+fio*	string
+phone*	string
+email*	string
+is_banned*	boolean
+}
+GetUsersResponseDTO{
+users*	[...]
+}
+Contractor{
+id*	integer
+minimum: 1
+name*	string
+type*	string
+Enum:
+Array [ 2 ]
+phone*	string
+email*	string
+manager_comment*	string
+balance*	number
+}
+GetContractorsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+contractors*	[...]
+}
+ContractorLegalData{
+name	string
+nullable: true
+Название организации в реквизитах
+
+legal_address	string
+nullable: true
+Юридический адрес
+
+real_address	string
+nullable: true
+Фактический адрес
+
+inn	string
+nullable: true
+ИНН
+
+kpp	string
+nullable: true
+КПП
+
+bank_name	string
+nullable: true
+Банк
+
+bik	string
+nullable: true
+БИК
+
+checking_account	string
+nullable: true
+Расчётный счёт
+
+correspondent_account	string
+nullable: true
+Корреспондентский счёт
+
+phone	string
+nullable: true
+Телефон в реквизитах (печатные формы)
+
+}
+SetContractorRequest{
+name*	string
+maxLength: 255
+Имя (person) или название (organisation); обязательно
+
+type*	string
+Тип контрагента
+
+Enum:
+Array [ 2 ]
+id	integer
+minimum: 1
+nullable: true
+Изменение существующего контрагента; без id — создание
+
+phone	string
+maxLength: 50
+nullable: true
+Телефон контрагента. Можно использовать пробелы, скобки и дефисы. Номер должен быть уникальным для каждого контрагента.
+
+email	string
+maxLength: 255
+nullable: true
+Email
+
+manager_comment	string
+maxLength: 1000
+nullable: true
+Комментарий менеджера
+
+legal_data	{...}
+nullable: true
+print_comment	string
+maxLength: 1000
+nullable: true
+Комментарий для печати в документы
+
+}
+SetContractorResponseDTO{
+contractor*	Contractor{...}
+}
+IncomeType{
+type	string
+nullable: true
+Enum:
+Array [ 1 ]
+state	string
+Статус поступления: draft — черновик, complete — проведено, canceled — отменено.
+
+Enum:
+Array [ 3 ]
+}
+Income{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+nullable: true
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+Enum:
+Array [ 3 ]
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+}
+GetIncomesResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+IncomeCreateRequest{
+storage_id*	integer
+minimum: 1
+Склад оприходования
+
+comment	string
+maxLength: 1000
+nullable: true
+}
+IncomeCreateResponse{
+document*	Income{...}
+}
+IncomeCreateProductFieldInput{
+field*	string
+Имя характеристики из chars[].field_name в ответе GET /getCategoryChars?category_id=1.
+
+value*	string
+Значение характеристики в формате, указанном в chars[].value_kind для выбранного поля в ответе GET /getCategoryChars?category_id=1.
+
+}
+IncomeCreateProductRequest{
+document_id*	integer
+minimum: 1
+type*	string
+Enum:
+Array [ 1 ]
+price*	number
+minimum: 0
+Розничная цена товара.
+
+cost*	number
+minimum: 0
+Закупочная цена позиции поступления
+
+amount	integer
+default: 1
+minimum: 1
+Целое количество позиции
+
+force_similar	boolean
+default: false
+Создать новый, даже если найдены похожие товары
+
+fields*	[...]
+}
+IncomeCreateProductResponse{
+product_id*	integer
+minimum: 1
+document_item_id*	integer
+minimum: 1
+document*	Income{...}
+}
+IncomeAddItemInput{
+product_id*	integer
+minimum: 1
+amount*	number
+minimum: 1
+Целое количество позиции
+
+cost*	number
+minimum: 0
+}
+IncomeAddItemsRequest{
+document_id*	integer
+minimum: 1
+items*	[...]
+}
+IncomeAddItemsResponse{
+document*	Income{...}
+item_ids*	[...]
+}
+IncomeCompleteRequestDTO{
+document_id*	integer
+minimum: 1
+}
+IncomeCompleteResponse{
+document*	Income{...}
+}
+IncomeRevertRequest{
+document_id*	integer
+minimum: 1
+}
+IncomeRevertResponse{
+document*	Income{...}
+}
+IncomeEditDataRequest{
+document_id*	integer
+minimum: 1
+shipment_id	integer
+minimum: 0
+nullable: true
+0 — снять привязку к поставке
+
+storage_id	integer
+minimum: 1
+nullable: true
+comment	string
+maxLength: 1000
+nullable: true
+}
+IncomeEditDataResponse{
+document*	Income{...}
+}
+SaleType{
+type	string
+nullable: true
+Enum:
+Array [ 1 ]
+}
+Sale{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+nullable: true
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+paid*	number($double)
+Текущая оплаченная сумма сделки с учётом возвратов
+
+}
+GetSalesResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+SalesItem{
+id*	integer
+minimum: 1
+document_id*	integer
+minimum: 1
+product_id*	integer
+minimum: 1
+partname_id	integer
+minimum: 1
+nullable: true
+name*	string
+Наименование позиции, сохранённое в документе.
+
+amount*	number
+Количество
+
+cost	number
+Цена со скидкой, руб.; приходит только при with=cost
+
+price	number
+nullable: true
+Текущая розничная цена из карточки товара.
+
+sum	number
+Сумма позиции
+
+storage_id	integer
+minimum: 1
+nullable: true
+state	string
+nullable: true
+Состояние позиции (draft/buffer/reserved/issuing/issued/completed/wait_moving/removed/canceled/removed_to_other_income/removed_to_other_sale)
+
+created_at	string($date-time)
+nullable: true
+updated_at	string($date-time)
+nullable: true
+document_number	string
+Номер сделки, к которой относится позиция.
+
+}
+example: OrderedMap { "id": 1, "document_id": 10, "document_number": "10", "product_id": 25, "partname_id": 15, "name": "Дверь", "amount": 1, "price": 5000, "sum": 4500, "storage_id": 2, "state": "reserved", "created_at": "2026-12-03T09:00:00+00:00", "updated_at": "2026-12-03T09:15:00+00:00" }
+GetSalesItemsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+items*	[...]
+}
+IsDocumentLockedResponseDTO{
+document_id*	integer
+minimum: 1
+locked*	boolean
+Документ сейчас изменяется другой операцией
+
+}
+ReturnType{
+type	string
+nullable: true
+Enum:
+Array [ 1 ]
+}
+Return{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+nullable: true
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+}
+GetReturnsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+WriteoffType{
+type	string
+nullable: true
+Enum:
+Array [ 1 ]
+}
+Writeoff{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+nullable: true
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+}
+GetWriteoffsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+MovingType{
+type	string
+nullable: true
+Enum:
+Array [ 1 ]
+}
+Moving{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+nullable: true
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+nullable: true
+number*	string
+type*	string
+nullable: true
+Enum:
+Array [ 5 ]
+state*	string
+Статус документа (значения зависят от типа)
+
+sum	number($double)
+Сумма документа. Для поступлений скрыта без права просматривать цену. Для остальных типов документов возвращается всегда.
+
+over_cost_sum	number
+nullable: true
+Накладные расходы документа. Сумма может быть отрицательной. Возвращается при with=cost.
+
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+Склад приёмки (moving)
+
+contractor_id	integer
+minimum: 1
+nullable: true
+contractor_name	string
+nullable: true
+manager_id	integer
+minimum: 0
+nullable: true
+manager_name	string
+nullable: true
+shipment_id	integer
+minimum: 1
+nullable: true
+sale_number	string
+nullable: true
+Номер базовой сделки (return)
+
+delivery_comment	string
+nullable: true
+Комментарий к доставке
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+source	string
+nullable: true
+Сырой ключ источника: ключ справочника id: (числовой id — в sale_source_id) или код внешней системы
+
+source_id	string
+nullable: true
+comment	string
+nullable: true
+locked	boolean
+nullable: true
+Признак блокировки; приходит только при with=lock_flag
+
+items	[...]
+files	[...]
+}
+GetMovingsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+documents*	[...]
+}
+Order{
+id*	integer
+minimum: 1
+created_at*	string
+example: 2021-10-25T00:00:00+00:00
+created_by*	integer
+minimum: 0
+updated_at*	string
+example: 2021-10-25T00:00:00+00:00
+updated_by*	integer
+minimum: 0
+type*	string
+Enum:
+Array [ 2 ]
+sum*	number
+Сумма ордера, для приходных ордеров (type=income) всегда больше нуля, для расходных (type=outcome) - всегда меньше нуля.
+
+paysource_id*	integer
+minimum: 1
+paysource_type*	string
+Enum:
+Array [ 8 ]
+contractor_id*	integer
+minimum: 0
+document_id*	integer
+minimum: 0
+document_number*	string
+document_type*	string
+Enum:
+Array [ 5 ]
+comment*	string
+}
+GetOrdersResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+orders*	[...]
+}
+Receipt{
+id*	integer
+minimum: 1
+created_at*	string
+example: 2021-10-25T00:00:00+00:00
+created_by*	integer
+minimum: 0
+updated_at*	string
+example: 2021-10-25T00:00:00+00:00
+updated_by*	integer
+minimum: 0
+sum*	number
+Сумма позиций чека. Может быть отрицательной у чеков коррекции.
+
+sum_electron*	number
+Сумма оплаченная электронным способом (картой или онлайн). Может быть отрицательной у чеков коррекции.
+
+sum_cash*	number
+Сумма оплаченная наличными (купюры и монеты). Может быть отрицательной у чеков коррекции.
+
+tax_system*	integer
+Код системы налогообложения: 1 — Общая, 2 — Упрощенная (доходы), 3 — Упрощенная (доходы минус расходы), 4 — ЕНВД (устарела), 5 — Единый сельскохозяйственный, 6 — Патент.
+
+state*	string
+pending — чек в обработке, processed — чек фискализирован, error — ошибка фискализации.
+
+Enum:
+Array [ 3 ]
+operation_type*	string
+Тип операции: SALE_PAY — оплата сделки, SALE_REFUND — возврат по сделке, SALE_RETURN — возврат товара, CORRECTION_INCOME — коррекция прихода, CORRECTION_OUTCOME — коррекция возврат прихода.
+
+Enum:
+Array [ 5 ]
+payment_type*	string
+Тип платежа: CASH — наличные, ONLINE — онлайн-платёж.
+
+Enum:
+Array [ 2 ]
+cashmachine_number*	string
+order_id*	integer
+minimum: 0
+На данный момент чеки связываются с ордерами только при оплате через ЮКассу, при ручной фискализации чек не связывается с ордером.
+
+contractor_id*	integer
+minimum: 0
+Контрагент, указанный в документе на момент фискализации чека.
+
+document_id*	integer
+minimum: 0
+Идентификатор сделки или возврата. Значение 0 означает, что чек не связан с документом Bazon.
+
+document_type*	string
+document_number*	string
+customer_contact*	string
+cashier_string*	string
+}
+GetReceiptsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+receipts*	[...]
+}
+PaidSource{
+paysource_id*	integer
+minimum: 1
+nullable: true
+id источника платежа; null — оплата с баланса контрагента
+
+paysource_name*	string
+nullable: true
+Название источника платежа; null — оплата с баланса контрагента
+
+sum*	number($double)
+Сумма оплат по источнику
+
+}
+GetDocumentPaidSourcesResponseDTO{
+document_id*	integer
+minimum: 1
+paid_sources*	[...]
+}
+CompanySettings{
+id*	integer
+minimum: 1
+name*	string
+host*	string
+timezone_name*	string
+timezone_offset_seconds*	integer
+}
+GetCompanySettingsResponseDTO{
+company*	CompanySettings{...}
+}
+SaleSource{
+id*	integer
+minimum: 1
+name*	string
+}
+GetSaleSourcesResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+sale_sources*	[...]
+}
+OperationLogEntry{
+id*	integer
+minimum: 1
+name*	string
+example: sale_create
+Имя операции (snake_case, как в журнале)
+
+document_id	integer
+minimum: 1
+nullable: true
+document_type	string
+nullable: true
+user_id	integer
+minimum: 0
+created_at*	string
+example: 2021-10-25T00:00:00+00:00
+}
+GetOperationsResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+operations*	[...]
+}
+InventoryChange{
+id*	integer
+minimum: 1
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+product_id*	integer
+minimum: 1
+storage_id*	integer
+minimum: 1
+aim_storage_id	integer
+minimum: 1
+nullable: true
+amount*	number
+Изменение остатка (+приход, −расход), без перемещений.
+
+cost	number($double)
+Себестоимость. Без права просмотра себестоимости поле отсутствует.
+
+income_item_id	integer
+minimum: 1
+nullable: true
+income_cost	number($double)
+Закупочная себестоимость в поступлении. Без права просмотра себестоимости поле отсутствует.
+
+income_over_cost	number($double)
+Накладные расходы поступления. Без права просмотра себестоимости поле отсутствует.
+
+document_id	integer
+minimum: 1
+nullable: true
+document_number	string
+nullable: true
+document_type	string
+nullable: true
+document_item_id	integer
+minimum: 1
+nullable: true
+base_document_id	integer
+minimum: 1
+nullable: true
+base_document_number	string
+nullable: true
+base_document_type	string
+nullable: true
+moving_id	integer
+minimum: 1
+nullable: true
+moving_number	string
+nullable: true
+moving_item_id	integer
+minimum: 1
+nullable: true
+operation_id	string
+nullable: true
+operation_type*	string
+example: sale_issue
+Имя операции (snake_case, как в журнале)
+
+}
+GetInventoryChangesResponseDTO{
+offset*	integer
+maximum: 500000
+limit*	integer
+maximum: 500
+found*	integer
+changes*	[...]
+}
+BatchRequestItem{
+method*	string
+example: getProducts
+Имя GET-метода v2 (без слэша)
+
+params	{...}
+example: OrderedMap { "ids": List [ 10, 20 ], "storage_ids": "1,2" }
+nullable: true
+}
+BatchRequestDTO{
+request*	[...]
+}
+BatchResponseDTO{
+response*	[...]
+}
+SaleItemInput{
+product_id*	integer
+minimum: 1
+id товара
+
+amount*	number
+minimum: 0.01
+Количество
+
+cost	number
+minimum: 0
+nullable: true
+Цена единицы товара в сделке. По умолчанию — розничная цена товара.
+
+storage_id	integer
+minimum: 1
+nullable: true
+Склад выдачи позиции; обязателен для товарных позиций (без него позиция отклоняется с кодом STORAGE_REQUIRED), для услуг не требуется
+
+}
+SaleCreateRequest{
+contractor_id	integer
+minimum: 1
+nullable: true
+Контрагент сделки
+
+storage_id	integer
+minimum: 1
+nullable: true
+Обязателен, если у компании больше одного видимого склада
+
+manager_id	integer
+minimum: 1
+nullable: true
+Ответственный; по умолчанию — пользователь токена
+
+sale_source_id	integer
+minimum: 1
+nullable: true
+ID источника сделки в справочнике Bazon (getSaleSources).
+
+delivery_comment	string
+maxLength: 1000
+nullable: true
+Комментарий к доставке
+
+comment	string
+maxLength: 1000
+nullable: true
+Комментарий к сделке
+
+source	string
+maxLength: 100
+nullable: true
+Код внешней системы-источника (например amocrm)
+
+source_id	string
+maxLength: 100
+nullable: true
+ID сделки в источнике. Повтор может создать дубль.
+
+source_data	{...}
+nullable: true
+reserve	boolean
+default: false
+Зарезервировать товар сразу после создания
+
+items*	[...]
+}
+SaleDocument{
+id*	integer
+minimum: 1
+number*	string
+type*	string
+Enum:
+Array [ 1 ]
+state*	string
+Enum:
+Array [ 9 ]
+sum*	number($double)
+storage_id*	integer
+minimum: 1
+contractor_id*	integer
+minimum: 1
+nullable: true
+contractor_name*	string
+nullable: true
+manager_id*	integer
+minimum: 0
+manager_name*	string
+nullable: true
+delivery_comment	string
+nullable: true
+source	string
+nullable: true
+Ключ источника сделки (справочник getSaleSources)
+
+created_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+created_by	integer
+minimum: 0
+updated_at*	string($date-time)
+example: 2021-10-25T00:00:00+00:00
+updated_by	integer
+minimum: 0
+paid	number($double)
+Оплаченная сумма сделки после операции. Возвращается в salePay и saleRefund.
+
+}
+SaleItemError{
+index*	integer
+Индекс позиции в массиве items запроса, начиная с 0.
+
+product_id	integer
+minimum: 1
+nullable: true
+code*	string
+example: PRODUCT_NOT_FOUND
+message*	string
+}
+SaleReservationItemError{
+product_id*	integer
+minimum: 1
+required*	number
+available*	number
+storage_id	integer
+minimum: 1
+nullable: true
+}
+SaleReservation{
+reserved*	boolean
+items_errors	[...]
+}
+SaleCreateResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleItemsMutationRequest{
+document_id*	integer
+minimum: 1
+items*	[...]
+}
+SaleAddItemsResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleRemoveItemsRequest{
+document_id*	integer
+minimum: 1
+item_ids*	[...]
+}
+SaleRemoveItemsResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleEditDataRequest{
+document_id*	integer
+minimum: 1
+contractor_id	integer
+minimum: 1
+nullable: true
+storage_id	integer
+minimum: 1
+nullable: true
+manager_id	integer
+minimum: 1
+nullable: true
+sale_source_id	integer
+minimum: 1
+nullable: true
+Источник сделки из справочника (getSaleSources)
+
+delivery_comment	string
+maxLength: 1000
+nullable: true
+print_delivery_comment	boolean
+nullable: true
+Печатать комментарий доставки в документах
+
+comment	string
+maxLength: 1000
+nullable: true
+source	string
+maxLength: 100
+nullable: true
+Код внешней системы-источника
+
+}
+SaleEditDataResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleEditItemCostRequestDTO{
+document_id*	integer
+minimum: 1
+item_id*	integer
+minimum: 1
+cost*	number
+minimum: 0
+Новая цена позиции, руб.
+
+}
+SaleEditItemCostResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleEditItemAmountRequestDTO{
+document_id*	integer
+minimum: 1
+item_id*	integer
+minimum: 1
+amount*	integer
+example: 2
+minimum: 1
+Новое количество, целое число от 1
+
+}
+SaleEditItemAmountResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleReserveRequestDTO{
+document_id*	integer
+minimum: 1
+reserve_till	string($date-time)
+nullable: true
+Срок резерва, например 2026-12-03T15:00:00 или 2026-12-03T15:00:00+07:00. По умолчанию применяется срок компании.
+
+}
+SaleReserveResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SalePaySourceSum{
+paysource_id*	integer
+minimum: 1
+Источник платежа (getPaysources)
+
+sum*	number
+minimum: 0.01
+}
+SalePayRequestDTO{
+document_id*	integer
+minimum: 1
+paid*	number
+example: 0
+minimum: 0
+maximum: 999999999.99
+Поле доступно в getSales
+
+paysource_id	integer
+minimum: 1
+nullable: true
+Источник платежа (getPaysources); обязателен при обычной оплате
+
+sum*	number
+minimum: 0.01
+Сумма оплаты; обязательна
+
+sum_by_paysources	[...]
+pay_from_balance	boolean
+default: false
+Оплатить с баланса контрагента. Обязателен ровно один из paysource_id, pay_from_balance или sum_by_paysources
+
+paysource_payment_id	string
+maxLength: 255
+nullable: true
+ID платежа во внешней системе (например, транзакция эквайринга); только вместе с paysource_id. Повтор запроса с тем же ID у того же источника → 409 PAYMENT_ALREADY_EXISTS. Без ID возможен дубль. До повтора сверьте getOrders и getDocumentPaidSources.
+
+paysource_info	{...}
+nullable: true
+comment	string
+maxLength: 1000
+nullable: true
+}
+SalePayResponseDTO{
+orders*	[...]
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleRefundRequestDTO{
+document_id*	integer
+minimum: 1
+paid*	number
+example: 1000
+minimum: 0
+maximum: 999999999.99
+Поле доступно в getSales
+
+sum*	number
+minimum: 0.01
+Сумма возврата; не больше оплаченного по сделке
+
+sum_by_paysources	[...]
+pay_to_balance	boolean
+default: false
+Вернуть на баланс контрагента вместо возвратного ордера. Обязателен ровно один из pay_to_balance или sum_by_paysources
+
+paysource_info	{...}
+nullable: true
+}
+SaleRefundResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleIssueRequestDTO{
+document_id*	integer
+minimum: 1
+}
+SaleIssueResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+SaleCancelRequestDTO{
+document_id*	integer
+minimum: 1
+}
+SaleCancelResponseDTO{
+document*	{...}
+nullable: true
+items_errors	[...]
+reservation	{...}
+nullable: true
+}
+FiscalReceipt{
+id*	integer
+minimum: 1
+state*	string
+pending — в обработке, processed — фискализирован, error — ошибка фискализации
+
+Enum:
+Array [ 3 ]
+type*	string
+pay — оплата (чек прихода), refund — возврат оплаты, return — возврат товара, correction_income — коррекция прихода, correction_outcome — коррекция возврата прихода
+
+Enum:
+Array [ 5 ]
+sum*	number
+nullable: true
+Полная сумма чека
+
+sum_cash*	number
+nullable: true
+Оплачено наличными
+
+sum_electron*	number
+nullable: true
+Оплачено электронно (карта/онлайн)
+
+fiscal_storage*	string
+nullable: true
+Фискальный накопитель (ФН)
+
+fiscal_document*	integer
+minimum: 1
+nullable: true
+Номер фискального документа (ФД)
+
+fiscal_sign*	string
+nullable: true
+Фискальный признак (ФП)
+
+fiscal_date*	string($date-time)
+nullable: true
+Дата-время чека
+
+document_id*	integer
+minimum: 0
+Идентификатор сделки или возврата. Значение 0 означает, что чек не связан с документом Bazon.
+
+order_id	integer
+minimum: 0
+nullable: true
+Связанный платёжный ордер
+
+contractor_id	integer
+minimum: 0
+nullable: true
+Контрагент документа
+
+customer_contact	string
+nullable: true
+Телефон/email покупателя электронного чека
+
+cashier_string	string
+nullable: true
+Кассир
+
+document_number	string
+nullable: true
+Номер документа
+
+created_at	string($date-time)
+nullable: true
+tax_system	integer
+nullable: true
+1 ОСН, 2 УСН «доходы», 3 УСН «доходы минус расходы», 4 ЕНВД, 5 ЕСХН, 6 ПСН
+
+Enum:
+Array [ 6 ]
+}
+GetReceiptResponseDTO{
+receipt*	FiscalReceipt{
+id*	integer
+minimum: 1
+state*	string
+pending — в обработке, processed — фискализирован, error — ошибка фискализации
+
+Enum:
+Array [ 3 ]
+type*	string
+pay — оплата (чек прихода), refund — возврат оплаты, return — возврат товара, correction_income — коррекция прихода, correction_outcome — коррекция возврата прихода
+
+Enum:
+Array [ 5 ]
+sum*	number
+nullable: true
+Полная сумма чека
+
+sum_cash*	number
+nullable: true
+Оплачено наличными
+
+sum_electron*	number
+nullable: true
+Оплачено электронно (карта/онлайн)
+
+fiscal_storage*	string
+nullable: true
+Фискальный накопитель (ФН)
+
+fiscal_document*	integer
+minimum: 1
+nullable: true
+Номер фискального документа (ФД)
+
+fiscal_sign*	string
+nullable: true
+Фискальный признак (ФП)
+
+fiscal_date*	string($date-time)
+nullable: true
+Дата-время чека
+
+document_id*	integer
+minimum: 0
+Идентификатор сделки или возврата. Значение 0 означает, что чек не связан с документом Bazon.
+
+order_id	integer
+minimum: 0
+nullable: true
+Связанный платёжный ордер
+
+contractor_id	integer
+minimum: 0
+nullable: true
+Контрагент документа
+
+customer_contact	string
+nullable: true
+Телефон/email покупателя электронного чека
+
+cashier_string	string
+nullable: true
+Кассир
+
+document_number	string
+nullable: true
+Номер документа
+
+created_at	string($date-time)
+nullable: true
+tax_system	integer
+nullable: true
+1 ОСН, 2 УСН «доходы», 3 УСН «доходы минус расходы», 4 ЕНВД, 5 ЕСХН, 6 ПСН
+
+Enum:
+Array [ 6 ]
+}
+}
+ApiError{
+error*	{
+code*	string
+Код ошибки.
+
+message*	string
+Описание ошибки.
+
+details	{...}
+}
+}
+GatewayUnauthorizedError{
+code*	integer
+Enum:
+Array [ 1 ]
+message*	string
+}
+Обратная связь
+Тема
+Сообщение
+
+Как с вами связаться
+Электронная почта или @имя в Telegram
+Отправить

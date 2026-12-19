@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "globalRules": [
+    {
+      "id": "example-forbidden-phrases",
+      "enabled": false,
+      "severity": "hard",
+      "type": "forbidden_phrases",
+      "phrases": [
+        "ПРИМЕР_ЗАПРЕЩЁННОЙ_ФРАЗЫ"
+      ],
+      "explanation": "Пример выключенного правила: черновик не должен содержать запрещённые фразы. Замените значение на согласованное требование."
+    },
+    {
+      "id": "example-required-elements",
+      "enabled": false,
+      "severity": "review",
+      "type": "required_elements",
+      "elements": [
+        "ПРИМЕР_ОБЯЗАТЕЛЬНОГО_ЭЛЕМЕНТА"
+      ],
+      "explanation": "Пример выключенного правила: черновик должен содержать обязательные элементы; при нарушении требуется подтверждение администратора."
+    }
+  ],
+  "chatRules": [
+    {
+      "id": "example-chat",
+      "match": {
+        "dialogIds": [
+          "example-dialog"
+        ],
+        "channel": "bitrix",
+        "labels": [
+          "example-label"
+        ]
+      },
+      "rules": [
+        {
+          "id": "example-max-length",
+          "enabled": false,
+          "severity": "hard",
+          "type": "max_length",
+          "maxLength": 1000,
+          "explanation": "Пример выключенного правила для выбранного чата: ограничение длины черновика в символах."
+        }
+      ]
+    }
+  ]
+}

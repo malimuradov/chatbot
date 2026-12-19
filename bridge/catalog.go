@@ -38,24 +38,25 @@ type CatalogWarehouses struct {
 
 // CatalogItem is one catalog row.
 type CatalogItem struct {
-	ID           string           `json:"id"`
-	Name         string           `json:"name"`
-	Brand        string           `json:"brand"`
-	Model        string           `json:"model"`
-	Body         string           `json:"body"`
-	Year         string           `json:"year"`
-	Side         string           `json:"side"`
-	Position     string           `json:"position"`
-	Price        int              `json:"price"`
-	PriceLabel   string           `json:"price_label"`
-	Manufacturer string           `json:"manufacturer"`
-	OEM          string           `json:"oem"`
-	Cross        string           `json:"cross"`
-	Donor        string           `json:"donor"`
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Brand        string            `json:"brand"`
+	Model        string            `json:"model"`
+	Body         string            `json:"body"`
+	Year         string            `json:"year"`
+	Side         string            `json:"side"`
+	Position     string            `json:"position"`
+	Price        int               `json:"price"`
+	PriceLabel   string            `json:"price_label"`
+	Manufacturer string            `json:"manufacturer"`
+	OEM          string            `json:"oem"`
+	Cross        string            `json:"cross"`
+	Donor        string            `json:"donor"`
+	Image        string            `json:"image"`
 	Stock        CatalogWarehouses `json:"stock"`
-	Free         int              `json:"free"`
-	Expected     int              `json:"expected"`
-	Available    bool             `json:"available"`
+	Free         int               `json:"free"`
+	Expected     int               `json:"expected"`
+	Available    bool              `json:"available"`
 }
 
 // CatalogTerm is a colloquial term the catalog recognised, plus whether it was
@@ -162,6 +163,13 @@ func (c *CatalogClient) Lookup(ctx context.Context, text string, limit int) (Cat
 // wording is deliberately plain: availability, condition of the part, price and
 // where it is, then the item number the customer should quote.
 func renderCatalogAnswer(res CatalogResult) string {
+	return renderCatalogAnswerFor(res, false)
+}
+
+// renderCatalogAnswerFor is renderCatalogAnswer with optional photo links. The
+// catalog stores one preview URL per row; links are shown only when the customer
+// asked for a photo, so ordinary availability answers stay short.
+func renderCatalogAnswerFor(res CatalogResult, photos bool) string {
 	if !res.Found {
 		if len(res.Near) > 0 {
 			var b strings.Builder
@@ -216,12 +224,44 @@ func renderCatalogAnswer(res CatalogResult) string {
 			b.WriteString(it.ID)
 		}
 		b.WriteString("\n")
+		if photos && it.Image != "" {
+			b.WriteString("   фото: ")
+			b.WriteString(it.Image)
+			b.WriteString("\n")
+		}
 	}
 	if res.Total > len(res.Items) {
 		fmt.Fprintf(&b, "Всего подходящих позиций: %d, показал первые %d.\n", res.Total, len(res.Items))
 	}
+	if photos {
+		hasImage := false
+		for _, it := range res.Items {
+			if it.Image != "" {
+				hasImage = true
+				break
+			}
+		}
+		if !hasImage {
+			b.WriteString("Фото для этой позиции в каталоге нет.\n")
+		}
+	}
 	b.WriteString("Скажите, если нужна другая сторона или год — подберу точнее.")
 	return b.String()
+}
+
+// wantsPhoto reports whether the message asks to see the part. Such requests
+// add the preview link from the catalog row to the answer.
+func wantsPhoto(text string) bool {
+	low := strings.ToLower(strings.TrimSpace(text))
+	for _, cue := range []string{
+		"фото", "фотк", "фотограф", "картинк", "изображен", "скриншот",
+		"как выглядит", "покажи внешний вид", "визуал",
+	} {
+		if strings.Contains(low, cue) {
+			return true
+		}
+	}
+	return false
 }
 
 func describeVehicle(it CatalogItem) string {

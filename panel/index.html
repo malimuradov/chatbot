@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление ботом</title>
+<style>
+  :root {
+    --bg: #080d18;
+    --card: rgba(255, 255, 255, 0.045);
+    --card-strong: rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #e7eefb;
+    --muted: #8fa0bb;
+    --ok: #35d07f;
+    --warn: #f5b942;
+    --err: #ff6b6b;
+    --accent: #4f8cff;
+    --accent2: #7c5cff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1000px 520px at 12% -10%, rgba(79, 140, 255, 0.22), transparent 60%),
+      radial-gradient(900px 520px at 95% 0%, rgba(124, 92, 255, 0.16), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 40px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 10px; font-size: 16px; letter-spacing: -0.01em; }
+  .sub { margin: 0; color: var(--muted); }
+  .panel-state {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+    color: var(--muted); font-size: 12px; white-space: nowrap;
+  }
+  .panel-state small { color: var(--muted); opacity: 0.8; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; display: inline-block; flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(53, 208, 127, 0.65); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 10px rgba(245, 185, 66, 0.55); }
+  .dot.err { background: var(--err); box-shadow: 0 0 10px rgba(255, 107, 107, 0.55); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .notice {
+    padding: 11px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card-strong);
+  }
+  .notice.ok { border-color: rgba(53, 208, 127, 0.45); background: rgba(53, 208, 127, 0.12); color: #a9f0c8; }
+  .notice.err { border-color: rgba(255, 107, 107, 0.45); background: rgba(255, 107, 107, 0.12); color: #ffd0d0; }
+  .hidden { display: none !important; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .toolbar-text { display: flex; flex-direction: column; gap: 2px; }
+  .toolbar-text span { color: var(--muted); font-size: 12.5px; }
+  .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07);
+    color: var(--text); border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600;
+    cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn.danger { background: rgba(255, 107, 107, 0.14); border-color: rgba(255, 107, 107, 0.35); color: #ffc9c9; }
+  .btn.danger:hover { background: rgba(255, 107, 107, 0.22); }
+  .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  body.busy button { pointer-events: none; opacity: 0.6; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .grid .card { margin-bottom: 0; display: flex; flex-direction: column; gap: 12px; }
+  .svc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .svc-title { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15.5px; }
+  .state { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .state.ok { color: #a9f0c8; border-color: rgba(53, 208, 127, 0.4); background: rgba(53, 208, 127, 0.1); }
+  .state.warn { color: #ffe2a3; border-color: rgba(245, 185, 66, 0.4); background: rgba(245, 185, 66, 0.1); }
+  .state.err { color: #ffd0d0; border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.1); }
+  .svc-desc { color: var(--muted); font-size: 12.5px; min-height: 38px; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12.5px; }
+  .meta .k { color: var(--muted); }
+  .meta .v { font-family: var(--mono); word-break: break-word; }
+  .svc-error { color: #ffd0d0; font-size: 12px; background: rgba(255, 107, 107, 0.1); border: 1px solid rgba(255, 107, 107, 0.25); border-radius: 8px; padding: 6px 8px; }
+  .lastlog { font: 11.5px/1.45 var(--mono); color: #a9b8cf; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 7px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .svc-actions { display: flex; gap: 7px; margin-top: auto; flex-wrap: wrap; }
+  .svc-actions .btn { padding: 7px 11px; font-size: 12.5px; flex: 1 1 auto; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .ask-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask-row input {
+    flex: 1 1 320px; min-width: 0; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.28);
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; outline: none;
+  }
+  .ask-row input:focus { border-color: rgba(79, 140, 255, 0.7); box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15); }
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+  .chip {
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.045); color: var(--muted);
+    border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.22); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--muted); }
+  .badge.ok { color: #a9f0c8; border-color: rgba(53, 208, 127, 0.35); }
+  .badge.warn { color: #ffe2a3; border-color: rgba(245, 185, 66, 0.35); }
+  .badge.err { color: #ffd0d0; border-color: rgba(255, 107, 107, 0.35); }
+  .ask-result { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .ask-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .source { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(79, 140, 255, 0.18); color: #bcd4ff; border: 1px solid rgba(79, 140, 255, 0.35); }
+  pre.answer { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 10px 12px; }
+  pre.answer.err { color: #ffd0d0; }
+  details.raw { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  details.raw pre { font: 11.5px/1.45 var(--mono); color: #a9b8cf; background: rgba(0, 0, 0, 0.25); padding: 9px; border-radius: 8px; overflow: auto; max-height: 180px; white-space: pre-wrap; }
+  .logs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .logs-head h2 { margin: 0; }
+  .logs-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: rgba(0, 0, 0, 0.2); }
+  .tab { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+  .tab.active { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+  pre.logs { margin: 0; min-height: 220px; max-height: 360px; overflow: auto; background: #060a12; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 10px; padding: 12px; font: 11.5px/1.55 var(--mono); color: #b9c7dc; white-space: pre-wrap; word-break: break-word; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } .svc-desc { min-height: 0; } }
+  @media (max-width: 560px) { .wrap { padding: 18px 12px 30px; } h1 { font-size: 22px; } .card { padding: 14px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Управление ботом</h1>
+      <p class="sub">Chatbot · каталог запчастей · мост Битрикс24</p>
+    </div>
+    <div class="panel-state"><span class="dot ok" id="panelDot"></span><span id="panelText">Панель запущена</span><small id="checkedAt"></small></div>
+  </header>
+
+  <div id="notice" class="notice hidden"></div>
+
+  <section class="card toolbar">
+    <div class="toolbar-text">
+      <b>Весь стек</b>
+      <span>Запуск: Chatbot → каталог → мост. Остановка в обратном порядке.</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn primary" data-all="start">Запустить всё</button>
+      <button type="button" class="btn" data-all="restart">Перезапустить всё</button>
+      <button type="button" class="btn danger" data-all="stop">Остановить всё</button>
+    </div>
+  </section>
+
+  <section class="grid" id="services">
+    <div class="card"><div class="svc-desc">Загрузка статуса…</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Проверить ответ</h2>
+    <p class="hint">Локальный запрос через мост (каталог → история → chatbot), без отправки в Битрикс24.</p>
+    <div class="ask-row">
+      <input id="askInput" type="text" placeholder="Например: есть ли фара на бмв х1 2019?" autocomplete="off" maxlength="1000">
+      <button type="button" id="askBtn" class="btn primary">Спросить</button>
+    </div>
+    <div class="chips">
+      <button type="button" class="chip" data-q="есть ли фара на бмв х1 2019?">фара BMW X1</button>
+      <button type="button" class="chip" data-q="покажи фото фары на бмв х1 2019">фото фары BMW X1</button>
+      <button type="button" class="chip" data-q="есть ли доставка?">доставка</button>
+    </div>
+    <div id="askResult" class="ask-result hidden"></div>
+  </section>
+
+  <section class="card">
+    <div class="logs-head">
+      <h2>Логи</h2>
+      <div class="logs-tools">
+        <div class="tabs" id="logTabs">
+          <button type="button" class="tab active" data-log="chatbot">Chatbot</button>
+          <button type="button" class="tab" data-log="catalog">Каталог</button>
+          <button type="button" class="tab" data-log="bridge">Мост</button>
+        </div>
+        <button type="button" class="btn small" id="refreshLogs">Обновить</button>
+      </div>
+    </div>
+    <pre class="logs" id="logBox">Загрузка логов…</pre>
+  </section>
+
+  <section class="card">
+    <h2>Окружение</h2>
+    <div class="chips" id="configChips" style="margin-top:0"></div>
+    <p class="hint" style="margin:12px 0 0">Секреты (VIBE_API_KEY, BAZON_TOKEN) не показываются и не логируются — они задаются в <code>bridge/.env</code>.</p>
+  </section>
+
+  <footer>Панель доступна только с этого компьютера (loopback). Статус обновляется автоматически.</footer>
+</div>
+
+<script>
+(function () {
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const svcRoot = $('#services');
+  const cards = new Map();
+  let activeLog = 'chatbot';
+  let actionBusy = false;
+  let askBusy = false;
+  let logBusy = false;
+  let noticeTimer = null;
+
+  function showNotice(text, kind) {
+    const box = $('#notice');
+    box.textContent = text;
+    box.className = 'notice ' + (kind === 'ok' ? 'ok' : 'err');
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => box.classList.add('hidden'), 9000);
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function fmtUptime(sec) {
+    if (!sec || sec <= 0) return '—';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return h + ' ч ' + m + ' мин';
+    if (m > 0) return m + ' мин ' + s + ' с';
+    return s + ' с';
+  }
+
+  function makeCard(svc) {
+    const card = el('section', 'card');
+    const head = el('div', 'svc-head');
+    const titleWrap = el('div', 'svc-title');
+    const dot = el('span', 'dot');
+    const title = el('span', '', svc.title);
+    titleWrap.append(dot, title);
+    const state = el('span', 'state', 'Проверка…');
+    head.append(titleWrap, state);
+
+    const desc = el('div', 'svc-desc', svc.description || '');
+    const meta = el('div', 'meta');
+    const metaRows = {};
+    function metaRow(key, label) {
+      const k = el('div', 'k', label);
+      const v = el('div', 'v', '—');
+      meta.append(k, v);
+      metaRows[key] = v;
+    }
+    metaRow('address', 'Адрес');
+    metaRow('pid', 'PID');
+    metaRow('uptime', 'Время работы');
+    metaRow('mode', 'Управление');
+
+    const err = el('div', 'svc-error hidden');
+    const lastlog = el('div', 'lastlog', 'Лог появится после запуска');
+    const actions = el('div', 'svc-actions');
+    const bStart = el('button', 'btn primary', 'Запустить');
+    bStart.type = 'button';
+    const bStop = el('button', 'btn danger', 'Остановить');
+    bStop.type = 'button';
+    const bRestart = el('button', 'btn', 'Перезапустить');
+    bRestart.type = 'button';
+    bStart.addEventListener('click', () => runAction(svc.name, 'start'));
+    bStop.addEventListener('click', () => runAction(svc.name, 'stop'));
+    bRestart.addEventListener('click', () => runAction(svc.name, 'restart'));
+    actions.append(bStart, bStop, bRestart);
+
+    card.append(head, desc, meta, err, lastlog, actions);
+    return { card, dot, state, metaRows, err, lastlog, bStart, bStop, bRestart };
+  }
+
+  function updateCard(svc, ui) {
+    ui.dot.className = 'dot ' + (svc.healthy ? 'ok' : (svc.running ? 'warn' : 'off'));
+    let stateClass = 'state';
+    let stateText = 'Остановлен';
+    if (svc.running) {
+      if (svc.healthy) { stateClass += ' ok'; stateText = 'Запущен'; }
+      else { stateClass += ' warn'; stateText = 'Не отвечает'; }
+    }
+    // A managed process with a recent lastExit error is shown as stopped + error;
+    // a failed external state can still carry a PID.
+    if (svc.error && !svc.running) { stateClass = 'state err'; stateText = 'Ошибка'; }
+    ui.state.className = stateClass;
+    ui.state.textContent = stateText;
+    ui.metaRows.address.textContent = svc.address || '—';
+    ui.metaRows.pid.textContent = svc.pid ? String(svc.pid) : '—';
+    ui.metaRows.uptime.textContent = svc.running ? fmtUptime(svc.uptime_sec) : '—';
+    ui.metaRows.mode.textContent = svc.managed ? 'процесс панели' : (svc.running ? 'внешний процесс' : '—');
+    if (svc.error) {
+      ui.err.textContent = svc.error;
+      ui.err.classList.remove('hidden');
+    } else {
+      ui.err.classList.add('hidden');
+      ui.err.textContent = '';
+    }
+    ui.lastlog.textContent = svc.last_log || 'Лог появится после запуска';
+    ui.lastlog.title = svc.last_log || '';
+  }
+
+  function addBadge(container, text, kind) {
+    const b = el('span', 'badge' + (kind ? ' ' + kind : ''), text);
+    container.append(b);
+  }
+
+  function renderConfig(cfg) {
+    const box = $('#configChips');
+    box.textContent = '';
+    if (!cfg) return;
+    addBadge(box, 'Vibe API ключ: ' + (cfg.vibe_api_key ? 'установлен' : 'не найден'), cfg.vibe_api_key ? 'ok' : 'err');
+    if (cfg.bazon_enabled) {
+      addBadge(box, 'Bazon: включён (' + (cfg.bazon_mode || 'readonly') + ')', cfg.bazon_mode === 'readwrite' ? 'warn' : 'ok');
+    } else {
+      addBadge(box, 'Bazon: выключен', 'warn');
+    }
+    addBadge(box, 'botId: ' + (cfg.bitrix_bot_id ? cfg.bitrix_bot_id : 'не зарегистрирован'), cfg.bitrix_bot_id ? 'ok' : 'warn');
+    addBadge(box, 'bundle.reab: ' + (cfg.bundle ? 'есть' : 'нет'), cfg.bundle ? 'ok' : 'err');
+    addBadge(box, 'бинарники: ' + [cfg.chatbot_binary ? 'chatbot' : '', cfg.catalog_binary ? 'каталог' : '', cfg.bridge_binary ? 'мост' : ''].filter(Boolean).join(', '),
+      cfg.chatbot_binary && cfg.catalog_binary && cfg.bridge_binary ? 'ok' : 'err');
+    addBadge(box, 'CSV каталога: ' + (cfg.catalog_csv ? 'есть' : 'нет'), cfg.catalog_csv ? 'ok' : 'err');
+    addBadge(box, 'bridge/.env: ' + (cfg.bridge_env ? 'есть' : 'нет'), cfg.bridge_env ? 'ok' : 'err');
+    addBadge(box, 'rules.json: ' + (cfg.bridge_rules ? 'есть' : 'нет'), cfg.bridge_rules ? 'ok' : 'err');
+  }
+
+  function renderStatus(data) {
+    if (!data || !Array.isArray(data.services)) return;
+    for (const svc of data.services) {
+      let ui = cards.get(svc.name);
+      if (!ui) {
+        // Build in server-defined order; append any missing cards once.
+        ui = makeCard(svc);
+        cards.set(svc.name, ui);
+        svcRoot.append(ui.card);
+      }
+      updateCard(svc, ui);
+    }
+    renderConfig(data.config);
+    const d = new Date(data.checked_at || Date.now());
+    $('#checkedAt').textContent = isNaN(d.getTime()) ? '' : '· ' + d.toLocaleTimeString('ru-RU');
+  }
+
+  async function refreshStatus() {
+    try {
+      const r = await fetch('/api/status', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      renderStatus(data);
+    } catch (e) {
+      $('#panelDot').className = 'dot err';
+      $('#panelText').textContent = 'Панель недоступна';
+    }
+  }
+
+  async function runAction(name, action) {
+    if (actionBusy) return;
+    actionBusy = true;
+    document.body.classList.add('busy');
+    try {
+      const r = await fetch('/api/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, action })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (data.status) renderStatus(data.status);
+      else await refreshStatus();
+      if (data.message) showNotice(data.message, data.ok ? 'ok' : 'err');
+      else if (!data.ok) showNotice(data.message || 'Ошибка действия', 'err');
+      await refreshLogs();
+    } catch (e) {
+      showNotice('Ошибка запроса к панели: ' + e.message, 'err');
+    } finally {
+      actionBusy = false;
+      document.body.classList.remove('busy');
+      refreshStatus();
+    }
+  }
+
+  async function refreshLogs() {
+    if (logBusy) return;
+    logBusy = true;
+    try {
+      const r = await fetch('/api/logs?name=' + encodeURIComponent(activeLog) + '&lines=300', { cache: 'no-store' });
+      const data = await r.json();
+      const box = $('#logBox');
+      const text = data.text || '';
+      const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+      box.textContent = text;
+      if (stick) box.scrollTop = box.scrollHeight;
+    } catch (e) {
+      $('#logBox').textContent = 'Не удалось получить логи: ' + e.message;
+    } finally {
+      logBusy = false;
+    }
+  }
+
+  function setActiveLog(name) {
+    activeLog = name;
+    document.querySelectorAll('#logTabs .tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.log === name);
+    });
+    $('#logBox').textContent = 'Загрузка логов…';
+    refreshLogs();
+  }
+
+  async function ask(text) {
+    const q = (text !== undefined ? text : $('#askInput').value).trim();
+    if (!q || askBusy) return;
+    askBusy = true;
+    const btn = $('#askBtn');
+    const input = $('#askInput');
+    btn.disabled = true;
+    btn.textContent = 'Спрашиваю…';
+    const result = $('#askResult');
+    result.classList.remove('hidden');
+    result.textContent = '';
+    result.append(el('div', 'hint', 'Ожидаю ответ…'));
+    try {
+      const r = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: q })
+      });
+      const data = await r.json();
+      result.textContent = '';
+      const meta = el('div', 'ask-meta');
+      if (data.ok) {
+        meta.append(el('span', 'source', 'источник: ' + (data.source || '—')));
+        result.append(meta);
+        result.append(el('pre', 'answer', data.answer || '(пустой ответ)'));
+      } else {
+        meta.append(el('span', 'source', 'ошибка'));
+        result.append(meta);
+        result.append(el('pre', 'answer err', data.error || 'Не удалось получить ответ'));
+        if (data.raw) {
+          const det = el('details', 'raw');
+          det.append(el('summary', '', 'Показать вывод моста'));
+          det.append(el('pre', '', data.raw));
+          result.append(det);
+        }
+      }
+    } catch (e) {
+      result.textContent = '';
+      result.append(el('pre', 'answer err', 'Ошибка запроса: ' + e.message));
+    } finally {
+      askBusy = false;
+      btn.disabled = false;
+      btn.textContent = 'Спросить';
+      input.focus();
+    }
+  }
+
+  // Wire up controls.
+  document.querySelectorAll('[data-all]').forEach(btn => {
+    btn.addEventListener('click', () => runAction('all', btn.dataset.all));
+  });
+  document.querySelectorAll('#logTabs .tab').forEach(btn => {
+    btn.addEventListener('click', () => setActiveLog(btn.dataset.log));
+  });
+  $('#refreshLogs').addEventListener('click', refreshLogs);
+  $('#askBtn').addEventListener('click', () => ask());
+  $('#askInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); ask(); }
+  });
+  document.querySelectorAll('.chip[data-q]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      $('#askInput').value = chip.dataset.q;
+      ask(chip.dataset.q);
+    });
+  });
+
+  // Initial load and polling.
+  refreshStatus();
+  refreshLogs();
+  setInterval(() => { if (!actionBusy) refreshStatus(); }, 2000);
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !actionBusy) refreshLogs();
+  }, 2500);
+})();
+</script>
+</body>
+</html>

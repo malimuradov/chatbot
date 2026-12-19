@@ -46,6 +46,35 @@ type Event struct {
 	Type    string    `json:"type"`
 	Date    string    `json:"date"`
 	Data    EventData `json:"data"`
+	// RawData keeps the exact data object received from the platform. It is
+	// used only for debug key discovery; the bridge never guesses listing
+	// fields from it. It is not serialized into outgoing test payloads.
+	RawData json.RawMessage `json:"-"`
+}
+
+// UnmarshalJSON decodes the known Event fields and preserves data verbatim so
+// EVENT_DEBUG can report which keys a real Bitrix24/VibeCode event actually
+// contains (for example whether any ad/listing/article/link fields exist).
+func (e *Event) UnmarshalJSON(raw []byte) error {
+	var wire struct {
+		EventID int64           `json:"eventId"`
+		Type    string          `json:"type"`
+		Date    string          `json:"date"`
+		Data    json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return err
+	}
+	e.EventID = wire.EventID
+	e.Type = wire.Type
+	e.Date = wire.Date
+	e.RawData = append(e.RawData[:0], wire.Data...)
+	if len(wire.Data) > 0 && string(wire.Data) != "null" {
+		if err := json.Unmarshal(wire.Data, &e.Data); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // EventData mirrors the camelCase event payload documented for ONIMBOTV2*.
@@ -244,15 +273,18 @@ func parseAPIError(resp *http.Response, body []byte) *APIError {
 // with reused=true so the caller never creates a duplicate.
 func (c *VibeClient) RegisterBot(ctx context.Context, reg BotRegistration) (botID int64, reused bool, err error) {
 	payload := struct {
-		Code      string `json:"code"`
-		Name      string `json:"name"`
-		Type      string `json:"type"`
-		EventMode string `json:"eventMode"`
+		Code              string `json:"code"`
+		Name              string `json:"name"`
+		Type              string `json:"type"`
+		EventMode         string `json:"eventMode"`
+		IsSupportOpenline bool   `json:"isSupportOpenline,omitempty"`
 	}{
 		Code:      reg.Code,
 		Name:      reg.Name,
 		Type:      reg.Type,
 		EventMode: "fetch",
+		// Open-line bots require Open Channels support according to the API docs.
+		IsSupportOpenline: reg.Type == "openline",
 	}
 
 	data, err := c.do(ctx, http.MethodPost, pathBots, nil, payload)

@@ -59,6 +59,35 @@ func TestRegisterBot(t *testing.T) {
 	if gotBody["code"] != "bridge" || gotBody["name"] != "Bridge" || gotBody["type"] != "bot" {
 		t.Fatalf("unexpected registration body: %v", gotBody)
 	}
+	if _, ok := gotBody["isSupportOpenline"]; ok {
+		t.Fatalf("regular bot must not send isSupportOpenline: %v", gotBody)
+	}
+}
+
+func TestRegisterOpenlineBot(t *testing.T) {
+	var gotBody map[string]any
+	c, _ := newTestVibe(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/bots" {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		raw, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(raw, &gotBody); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"success":true,"data":{"botId":43}}`)
+	})
+
+	id, reused, err := c.RegisterBot(context.Background(), BotRegistration{Code: "bridge", Name: "Bridge", Type: "openline"})
+	if err != nil {
+		t.Fatalf("RegisterBot: %v", err)
+	}
+	if id != 43 || reused {
+		t.Fatalf("id=%d reused=%v, want 43/false", id, reused)
+	}
+	if gotBody["type"] != "openline" || gotBody["isSupportOpenline"] != true || gotBody["eventMode"] != "fetch" {
+		t.Fatalf("unexpected openline registration body: %v", gotBody)
+	}
 }
 
 func TestRegisterBotAlreadyExists(t *testing.T) {

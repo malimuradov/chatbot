@@ -11,9 +11,22 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"chatbot/bazon"
+	"chatbot/bridge/internal/dbapi"
+	"chatbot/bridge/rules"
 )
 
 func main() {
+	// Admin/local subcommands do not need a running bridge or bot registration.
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "rules":
+			os.Exit(runRulesCommand(os.Args[2:], os.Stdout, os.Stderr))
+		case "db":
+			os.Exit(runDBCommand(os.Args[2:], os.Stdout, os.Stderr))
+		}
+	}
 	importPath := flag.String("import-history", "", "import a JSONL chat export into the turn log and exit")
 	askText := flag.String("ask", "", "answer one question locally (catalog → history → chatbot) and exit")
 	flag.Parse()
@@ -35,6 +48,36 @@ func run(logger *log.Logger, importPath, askText string) error {
 	cfg, err := LoadConfig()
 	if err != nil {
 		return err
+	}
+
+	// Rules are strict and fail-fast: the bridge must not start with an invalid
+	// or missing rules file.
+	ruleSet, err := rules.Load(cfg.RulesPath)
+	if err != nil {
+		return err
+	}
+	logger.Printf("rules: loaded %s (%d profiles)", cfg.RulesPath, ruleSet.Len())
+
+	// Bot rules are equally strict and fail-fast: a missing or invalid file
+	// stops the bridge, and a nil set is treated as fail-closed by Handle.
+	botRuleSet, err := rules.LoadBot(cfg.BotRulesPath)
+	if err != nil {
+		return err
+	}
+	logger.Printf("bot rules: loaded %s (%d rules)", cfg.BotRulesPath, botRuleSet.Len())
+
+	// DB API: the auto-reply path receives only the read-only Reader. A Writer
+	// is never constructed here; it exists only for the explicit admin CLI
+	// command and only when DB_MODE=read_write.
+	var dbReader dbapi.Reader
+	if cfg.DB.Enabled() {
+		dbReader, err = dbapi.NewReader(cfg.DB)
+		if err != nil {
+			return fmt.Errorf("db api: %w", err)
+		}
+		logger.Printf("db api: reader enabled; mode=%s", cfg.DB.Mode)
+	} else {
+		logger.Printf("db api: disabled (DB_API_URL is not set); mode=%s", cfg.DB.Mode)
 	}
 
 	var learner *Learner
@@ -72,11 +115,25 @@ func run(logger *log.Logger, importPath, askText string) error {
 		}
 	}
 
+	// Bazon connector: disabled without BAZON_TOKEN. The token is never logged.
+	var bazonService *bazon.Service
+	if cfg.Bazon.Enabled() {
+		client, err := bazon.NewClient(cfg.Bazon, logger)
+		if err != nil {
+			return fmt.Errorf("bazon client: %w", err)
+		}
+		bazonService = bazon.NewService(client, logger)
+		logger.Printf("bazon: enabled; mode=%s; write_chats=%d; critical_enabled=%v; context_records=%d",
+			cfg.Bazon.Mode, len(cfg.Bazon.WriteChats), cfg.Bazon.CriticalEnabled, cfg.Bazon.MaxContextRecords)
+	} else {
+		logger.Printf("bazon: disabled (BAZON_TOKEN is not set); only catalog/history/chatbot are used")
+	}
+
 	// -ask answers one question locally, exactly as the bridge would in
 	// Bitrix24, but without polling or sending anything. Useful for checking
 	// the catalog and dictionary before talking to a customer.
 	if askText != "" {
-		b := &Bridge{Chat: chat, Catalog: catalog, Learn: learner, Log: logger}
+		b := &Bridge{Chat: chat, Catalog: catalog, Learn: learner, Rules: ruleSet, BotRules: botRuleSet, DB: dbReader, Bazon: bazonService, Log: logger}
 		out, source, _, err := b.answer(context.Background(), "cli", askText)
 		if err != nil {
 			return err
@@ -120,18 +177,64 @@ func run(logger *log.Logger, importPath, askText string) error {
 		logger.Printf("reusing bot id %d from %s (no new registration)", botID, source)
 	}
 
-	logger.Printf("bot id %d; code %q; api %s; chatbot %s; catalog %s; poll every %s",
-		botID, cfg.BotCode, cfg.APIBaseURL, cfg.ChatbotURL, catalogSource(cfg), cfg.PollInterval)
+	logger.Printf("bot id %d; code %q; type %s; api %s; chatbot %s; catalog %s; poll every %s",
+		botID, cfg.BotCode, cfg.BotType, cfg.APIBaseURL, cfg.ChatbotURL, catalogSource(cfg), cfg.PollInterval)
 
+	admin := &LogAdminNotifier{Log: logger, API: vibe, BotID: botID, DialogID: cfg.AdminDialogID}
 	bridge := &Bridge{
-		BotID:   botID,
-		API:     vibe,
-		Chat:    chat,
-		Catalog: catalog,
-		Learn:   learner,
-		Seen:    newDeduper(10*time.Minute, 10000),
-		Log:     logger,
+		BotID:       botID,
+		API:         vibe,
+		Chat:        chat,
+		Catalog:     catalog,
+		Learn:       learner,
+		Rules:       ruleSet,
+		BotRules:    botRuleSet,
+		DB:          dbReader,
+		Bazon:       bazonService,
+		Admin:       admin,
+		Seen:        newDeduper(10*time.Minute, 10000),
+		Log:         logger,
+		DebugEvents: cfg.EventDebug,
 	}
+
+	// Delayed replies + admin panel. Secrets are registered with the masker so
+	// no log/stream line can echo them; the panel token never goes into a log.
+	masker := NewMasker(cfg.APIKey, cfg.DB.APIKey, cfg.AdminToken, cfg.Bazon.Token)
+	hub := NewHub(masker, logger, 500)
+	dbCtx := newDBAPIContext(dbReader, cfg.DBContextPath, masker)
+	engine, err := NewEngine(EngineConfig{
+		DefaultDelay: cfg.ReplyDelay,
+		SendGap:      cfg.SendGap,
+		MaxParts:     5,
+		DataDir:      cfg.DialogDataDir,
+		TickInterval: 100 * time.Millisecond,
+		EventDebug:   cfg.EventDebug,
+	}, EngineDeps{
+		Bridge: bridge, DBContext: dbCtx, Hub: hub, Log: logger, Masker: masker,
+	})
+	if err != nil {
+		return fmt.Errorf("delayed replies: %w", err)
+	}
+	bridge.Engine = engine
+	defer engine.Close()
+
+	panel, err := NewAdminPanel(engine, cfg.AdminToken, cfg.AdminListenAddr, cfg.DB)
+	if err != nil {
+		return fmt.Errorf("admin panel: %w", err)
+	}
+	ln, err := panel.Listen()
+	if err != nil {
+		return fmt.Errorf("admin panel listen: %w", err)
+	}
+	logger.Printf("admin panel: http://%s (127.0.0.1 only, ADMIN_TOKEN required); reply_delay=%s send_gap=%s data=%s db_context=%v",
+		ln.Addr(), cfg.ReplyDelay, cfg.SendGap, cfg.DialogDataDir, cfg.DBContextPath != "")
+	go engine.Run(ctx)
+	go func() {
+		if err := panel.Serve(ctx, ln); err != nil && ctx.Err() == nil {
+			logger.Printf("admin panel stopped: %v", err)
+		}
+	}()
+
 	err = bridge.Run(ctx, cfg.PollInterval)
 	if ctx.Err() != nil {
 		logger.Printf("stopped")

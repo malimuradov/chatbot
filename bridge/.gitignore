@@ -4,3 +4,5 @@ bridge.exe
 bridge.exe~
 catalog.exe
 learn/
+db-write-audit.jsonl
+*.log

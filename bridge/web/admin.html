@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Bridge admin — очередь ответов</title>
+<style>
+:root { color-scheme: dark; --bg:#111417; --panel:#1a1f24; --line:#2b333b; --muted:#9aa7b2; --text:#e7edf2; --accent:#5aa9ff; --ok:#54c08a; --warn:#f0b45a; --err:#ff7b72; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+header { display:flex; align-items:center; gap:16px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0 8px 0 0; }
+header label { color:var(--muted); }
+main { display:grid; grid-template-columns: 320px minmax(420px,1fr) minmax(360px, 0.9fr); gap:12px; padding:12px; align-items:start; }
+section.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+h2 { font-size:14px; margin:0 0 10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+button { background:#26313b; color:var(--text); border:1px solid #3a4855; border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; }
+button:hover { border-color:var(--accent); }
+button.primary { background:#1f5f9e; border-color:#2f7fc9; }
+button.warn { background:#5a3b12; border-color:#8a5a1c; }
+button.danger { background:#5a1f1f; border-color:#8a2f2f; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+input, textarea, select { background:#0e1215; color:var(--text); border:1px solid #35424e; border-radius:6px; padding:6px 8px; font:inherit; }
+textarea { width:100%; min-height:70px; resize:vertical; }
+.dialog-item { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; cursor:pointer; background:#14191d; }
+.dialog-item.selected { border-color:var(--accent); background:#172332; }
+.dialog-item .top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.badge { display:inline-block; border-radius:999px; padding:1px 8px; font-size:12px; border:1px solid #3a4855; color:var(--muted); }
+.badge.state-ready { color:var(--ok); border-color:#2d6b4a; }
+.badge.state-held { color:var(--warn); border-color:#7a5823; }
+.badge.state-sending { color:var(--accent); border-color:#2b5d8e; }
+.badge.state-drafting, .badge.state-collecting { color:#c9a6ff; border-color:#5a3d8a; }
+.muted { color:var(--muted); }
+.small { font-size:12px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+.grow { flex:1 1 auto; }
+.part { border:1px solid var(--line); border-radius:8px; padding:8px; margin:8px 0; background:#14191d; }
+.part .text { white-space:pre-wrap; margin:6px 0; }
+.part.sent { opacity:.75; }
+.part.cancelled, .part.failed { border-color:#7a2f2f; }
+.violation { color:var(--err); font-size:12px; margin:2px 0; }
+.ok { color:var(--ok); }
+.warn { color:var(--warn); }
+.err { color:var(--err); }
+.entry { border-left:2px solid var(--line); padding:3px 8px; margin:5px 0; }
+.entry.client { border-color:#3e7cb1; }
+.entry.bot { border-color:#2d8b5a; }
+.entry.admin { border-color:#9a7b2c; }
+#stream { max-height:62vh; overflow:auto; font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:12px; }
+.stream-ev { padding:4px 6px; border-bottom:1px solid #222a31; white-space:pre-wrap; word-break:break-word; }
+.stream-ev .step { color:var(--accent); }
+pre { white-space:pre-wrap; word-break:break-word; background:#0e1215; padding:8px; border-radius:6px; border:1px solid var(--line); max-height:260px; overflow:auto; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media (max-width:1200px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bridge admin</h1>
+  <label><input type="checkbox" id="manualToggle"> только ручная отправка</label>
+  <span class="muted small" id="globalInfo"></span>
+  <span class="grow"></span>
+  <span class="badge" id="sseStatus">SSE: подключение…</span>
+</header>
+<main>
+  <div>
+    <section class="card">
+      <h2>Диалоги <span class="muted small" id="dialogCount"></span></h2>
+      <div id="dialogList" class="small muted">Загрузка…</div>
+    </section>
+    <section class="card">
+      <h2>Настройки</h2>
+      <div class="row">
+        <label>Общая задержка, с</label>
+        <input id="defaultDelay" type="number" min="0" max="3600" style="width:90px">
+        <button onclick="setDefaultDelay()">Сохранить</button>
+      </div>
+      <div class="small muted">Задержка по умолчанию для диалогов без персонального override. SEND_GAP_S и максимум частей задаются в окружении.</div>
+    </section>
+  </div>
+
+  <div id="dialogDetail">
+    <section class="card"><h2>Карточка диалога</h2><div class="muted">Выберите диалог слева.</div></section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>Поток бота</h2>
+      <div id="stream"></div>
+    </section>
+    <section class="card">
+      <h2>Запись в БД (подтверждение)</h2>
+      <div class="small muted" id="dbWriteInfo">Загрузка…</div>
+      <div class="grid2" style="margin-top:8px">
+        <select id="dbMethod"><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+        <input id="dbPath" placeholder="/путь/ресурса">
+        <input id="dbContentType" placeholder="application/json" value="application/json">
+        <input id="dbBody" placeholder='{"field":"value"}'>
+      </div>
+      <div class="row"><button onclick="createWrite()">Показать точную запись</button></div>
+      <div id="writeList"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const CSRF = document.querySelector('meta[name="csrf-token"]').content || '';
+  let state = null;
+  let selected = null;
+  let serverOffset = 0;
+  let refreshTimer = null;
+  const seenEvents = new Set();
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function fmtTime(t) { if (!t) return ''; const d = new Date(t); return isNaN(d) ? String(t) : d.toLocaleTimeString(); }
+  function serverNow() { return Date.now() + serverOffset; }
+
+  async function api(path, body) {
+    const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+    if (CSRF) opts.headers['X-CSRF-Token'] = CSRF;
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const resp = await fetch(path, opts);
+    let data = {};
+    try { data = await resp.json(); } catch (e) {}
+    if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+    if (data.state) { state = data.state; render(); }
+    return data;
+  }
+  async function refresh() {
+    try {
+      const resp = await fetch('/api/state', { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) return;
+      state = await resp.json();
+      serverOffset = Date.parse(state.time) - Date.now();
+      render();
+    } catch (e) { console.error(e); }
+  }
+  function scheduleRefresh() {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function () { refreshTimer = null; refresh(); loadWrites(); }, 120);
+  }
+
+  function stateLabel(s) {
+    if (s.state === 'held' && s.hold_reason) return 'held: ' + s.hold_reason;
+    return s.state || 'idle';
+  }
+  function remainingText(s) {
+    if (!s.deadline) return '';
+    if (s.state === 'held' || s.state === 'sending' || s.state === 'idle') return '';
+    const secs = Math.ceil((Date.parse(s.deadline) - serverNow()) / 1000);
+    if (secs > 0) return '⏳ ' + secs + ' с';
+    return '⏳ истекло';
+  }
+
+  function renderList() {
+    const list = document.getElementById('dialogList');
+    if (!state) return;
+    clear(list);
+    document.getElementById('dialogCount').textContent = '(' + state.dialogs.length + ')';
+    if (!state.dialogs.length) {
+      list.appendChild(el('div', 'muted', 'Пока нет сообщений. Напишите боту в Bitrix24.'));
+      return;
+    }
+    state.dialogs.forEach(function (s) {
+      const item = el('div', 'dialog-item' + (selected === s.dialog_id ? ' selected' : ''));
+      const top = el('div', 'top');
+      top.appendChild(el('strong', '', s.dialog_id));
+      top.appendChild(el('span', 'badge state-' + s.state, stateLabel(s)));
+      item.appendChild(top);
+      const meta = [];
+      if (s.pending && s.pending.length) meta.push('неотвеченных: ' + s.pending.length);
+      const rem = remainingText(s);
+      if (rem) meta.push(rem);
+      if (s.edited) meta.push('edited');
+      if (s.stale) meta.push('stale: new messages exist');
+      if (s.auto_send_blocked) meta.push('blocked: ' + (s.block_reason || 'auto'));
+      if (s.delay_override_s) meta.push('задержка ' + s.delay_override_s + ' с');
+      item.appendChild(el('div', 'small muted', meta.join(' · ')));
+      item.onclick = function () { selected = s.dialog_id; render(); };
+      list.appendChild(item);
+    });
+  }
+
+  function actionBtn(label, cls, fn, disabled) {
+    const b = el('button', cls, label);
+    if (disabled) b.disabled = true;
+    b.onclick = fn;
+    return b;
+  }
+
+  function renderDetail() {
+    const host = document.getElementById('dialogDetail');
+    clear(host);
+    const card = el('section', 'card');
+    host.appendChild(card);
+    const s = state && state.dialogs.find(function (d) { return d.dialog_id === selected; });
+    if (!s) {
+      card.appendChild(el('h2', '', 'Карточка диалога'));
+      card.appendChild(el('div', 'muted', 'Выберите диалог слева.'));
+      return;
+    }
+    const head = el('div', 'row');
+    head.appendChild(el('h2', '', 'Диалог ' + s.dialog_id));
+    head.lastChild.style.margin = '0';
+    head.appendChild(el('span', 'badge state-' + s.state, stateLabel(s)));
+    const rem = remainingText(s);
+    if (rem) head.appendChild(el('span', 'badge', rem));
+    card.appendChild(head);
+
+    const flags = [];
+    flags.push('user ' + (s.user_id || '?'));
+    flags.push('pending ' + (s.pending ? s.pending.length : 0));
+    flags.push('delay ' + s.effective_delay_s + ' с' + (s.delay_override_s ? ' (override)' : ''));
+    if (s.edited) flags.push('edited: auto-send disabled');
+    if (s.stale) flags.push('stale: new messages exist');
+    if (s.auto_send_blocked) flags.push('auto-send blocked: ' + (s.block_reason || 'rules'));
+    if (s.hold_reason) flags.push('hold: ' + s.hold_reason);
+    card.appendChild(el('div', 'small muted', flags.join(' · ')));
+    if (s.last_error) card.appendChild(el('div', 'small err', 'last error: ' + s.last_error));
+
+    const actions = el('div', 'row');
+    actions.appendChild(actionBtn('Hold / стоп', 'warn', function () { doAction(s.dialog_id, 'hold'); }));
+    actions.appendChild(actionBtn('Resume', 'primary', function () { doAction(s.dialog_id, 'resume'); }));
+    actions.appendChild(actionBtn('Send now', 'primary', function () {
+      if (confirm('Отправить черновик сейчас, даже если автоотправка запрещена?')) doAction(s.dialog_id, 'send-now');
+    }));
+    actions.appendChild(actionBtn('Regenerate…', '', function () {
+      const hint = prompt('Подсказка для перегенерации (необязательно):', '');
+      if (hint === null) return;
+      doAction(s.dialog_id, 'regenerate', { hint: hint });
+    }));
+    actions.appendChild(actionBtn('Задержка диалога…', '', function () {
+      const v = prompt('Задержка в секундах (0 = общая по умолчанию):', String(s.delay_override_s || 0));
+      if (v === null) return;
+      doAction(s.dialog_id, 'delay', { delay_s: parseInt(v, 10) || 0 });
+    }));
+    card.appendChild(actions);
+
+    // Pending unanswered messages
+    card.appendChild(el('h2', '', 'Неотвеченные сообщения'));
+    if (!s.pending || !s.pending.length) card.appendChild(el('div', 'small muted', 'Нет'));
+    (s.pending || []).forEach(function (m) {
+      card.appendChild(el('div', 'entry client', fmtTime(m.time) + ' · #' + m.id + ' · ' + m.text));
+    });
+
+    // Draft parts
+    card.appendChild(el('h2', '', 'Черновик'));
+    if (!s.draft) card.appendChild(el('div', 'small muted', 'Черновик ещё не готов'));
+    if (s.draft) {
+      const d = s.draft;
+      const dinfo = ['id ' + d.id, 'parts ' + d.parts.length, 'rules_checked ' + d.rules_checked];
+      if (d.stale) dinfo.push('stale: new messages exist');
+      if (d.edited) dinfo.push('edited');
+      if (d.auto_send_blocked) dinfo.push('auto-send blocked: ' + (d.block_reason || 'rules'));
+      if (d.error) dinfo.push('error: ' + d.error);
+      if (d.hint) dinfo.push('hint: ' + d.hint);
+      card.appendChild(el('div', 'small muted', dinfo.join(' · ')));
+      d.parts.forEach(function (p) {
+        const box = el('div', 'part ' + p.status);
+        const top = el('div', 'row');
+        top.appendChild(el('strong', '', 'Часть ' + p.index + ' [' + p.status + ']'));
+        top.appendChild(el('span', 'badge', p.source || '—'));
+        top.appendChild(el('span', 'grow'));
+        const canEdit = p.status !== 'sent' && p.status !== 'sending';
+        top.appendChild(actionBtn('Изменить…', '', function () {
+          const text = prompt('Текст части ' + p.index + ' (редактирование отключит автоотправку):', p.text);
+          if (text === null) return;
+          doAction(s.dialog_id, 'edit', { part_id: p.id, text: text });
+        }, !canEdit));
+        top.appendChild(actionBtn('Удалить', 'danger', function () {
+          if (confirm('Удалить часть ' + p.index + '? Автоотправка будет отключена.')) doAction(s.dialog_id, 'delete-part', { part_id: p.id });
+        }, !canEdit));
+        box.appendChild(top);
+        box.appendChild(el('div', 'small muted', 'Вопрос: ' + p.question));
+        box.appendChild(el('div', 'text', p.display_text || ''));
+        if (p.auto_blocked) box.appendChild(el('div', 'small warn', 'автоотправка этой части заблокирована'));
+        (p.violations || []).forEach(function (v) {
+          box.appendChild(el('div', 'violation', '[' + v.severity + '] ' + v.ruleId + ' (' + v.type + '): ' + v.explanation + ' — ' + v.detail));
+        });
+        if (p.sent_at) box.appendChild(el('div', 'small muted', 'отправлено ' + fmtTime(p.sent_at)));
+        if (p.error) box.appendChild(el('div', 'small err', p.error));
+        card.appendChild(box);
+      });
+    }
+
+    // History
+    card.appendChild(el('h2', '', 'История диалога'));
+    if (!s.history || !s.history.length) card.appendChild(el('div', 'small muted', 'Пусто'));
+    (s.history || []).forEach(function (h) {
+      const line = el('div', 'entry ' + h.role);
+      line.appendChild(el('div', 'small muted', fmtTime(h.time) + ' · ' + h.role + ' · ' + h.status + (h.draft_id ? ' · ' + h.draft_id : '') + ' · #' + h.id));
+      line.appendChild(el('div', '', h.text));
+      card.appendChild(line);
+    });
+
+    // History context (latest 20 answered)
+    const details = el('details');
+    const summary = el('summary', 'small muted', 'Контекст истории (последние 20 отвеченных; в /chat пока не передаётся)');
+    details.appendChild(summary);
+    (s.history_context || []).forEach(function (h) {
+      details.appendChild(el('div', 'small muted', fmtTime(h.time) + ' [' + h.role + '] ' + h.text));
+    });
+    card.appendChild(details);
+
+    // DB queries
+    card.appendChild(el('h2', '', 'DB-запросы контекста'));
+    if (!s.last_db_queries || !s.last_db_queries.length) card.appendChild(el('div', 'small muted', 'Запросов не было'));
+    (s.last_db_queries || []).forEach(function (q) {
+      const pre = el('pre', 'small', 'GET ' + q.path + (q.query ? '?' + q.query : '') + '\nHTTP ' + (q.status_code || '—') + ' · ' + (q.duration_ms || 0) + ' ms\n' + (q.error ? 'error: ' + q.error : (q.result || '—')));
+      card.appendChild(pre);
+    });
+  }
+
+  function render() {
+    if (!state) return;
+    document.getElementById('manualToggle').checked = !!state.manual_only;
+    const dd = document.getElementById('defaultDelay');
+    if (document.activeElement !== dd) dd.value = state.default_delay_s;
+    document.getElementById('globalInfo').textContent = 'задержка ' + state.default_delay_s + ' с · пауза между частями ' + state.send_gap_s + ' с · максимум частей ' + state.max_parts;
+    renderList();
+    renderDetail();
+  }
+
+  async function doAction(id, action, body) {
+    try { await api('/api/dialogs/' + encodeURIComponent(id) + '/' + action, body || {}); }
+    catch (e) { alert('Ошибка: ' + e.message); }
+  }
+  async function setDefaultDelay() {
+    const v = parseInt(document.getElementById('defaultDelay').value, 10);
+    try { await api('/api/settings/delay', { delay_s: isNaN(v) ? 0 : v }); }
+    catch (e) { alert('Ошибка: ' + e.message); }
+  }
+  document.getElementById('manualToggle').onchange = async function (ev) {
+    try { await api('/api/settings/manual', { manual_only: ev.target.checked }); }
+    catch (e) { alert('Ошибка: ' + e.message); ev.target.checked = !ev.target.checked; }
+  };
+
+  function appendStream(ev) {
+    if (!ev || !ev.id || seenEvents.has(ev.id)) return;
+    seenEvents.add(ev.id);
+    const box = document.getElementById('stream');
+    const row = el('div', 'stream-ev');
+    row.appendChild(el('span', 'muted', fmtTime(ev.time) + ' '));
+    if (ev.dialog_id) row.appendChild(el('span', 'muted', '[' + ev.dialog_id + '] '));
+    const step = el('span', 'step', (ev.step || ev.type || 'event') + ': ');
+    row.appendChild(step);
+    row.appendChild(el('span', '', ev.message || ''));
+    box.appendChild(row);
+    while (box.childNodes.length > 400) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // ---- DB write preview/confirmation ----
+  function renderWrites(data) {
+    const info = document.getElementById('dbWriteInfo');
+    info.textContent = data.db_write_enabled ? 'Режим read_write включён. Запись выполняется только после кнопки подтверждения.' : 'Запись недоступна: нужны DB_API_URL, DB_API_KEY и DB_MODE=read_write.';
+    const host = document.getElementById('writeList');
+    clear(host);
+    (data.requests || []).forEach(function (w) {
+      const box = el('div', 'part');
+      box.appendChild(el('div', 'small muted', fmtTime(w.created_at) + ' · ' + w.method + ' ' + w.path + ' · ' + w.content_type));
+      box.appendChild(el('div', 'small muted', 'SHA-256: ' + w.content_hash));
+      box.appendChild(el('pre', 'small', w.body));
+      if (!w.done) {
+        const b = actionBtn('Подтвердить и выполнить', w.confirmed ? 'warn' : 'primary', async function () {
+          if (!confirm('Выполнить ' + w.method + ' ' + w.path + ' с указанным телом?')) return;
+          try { const res = await api('/api/db/write-requests/' + encodeURIComponent(w.id) + '/confirm', { confirm: true }); alert('Выполнено: HTTP ' + (res.request && res.request.status_code)); }
+          catch (e) { alert('Ошибка: ' + e.message); }
+          loadWrites();
+        }, w.confirmed);
+        box.appendChild(b);
+      } else {
+        box.appendChild(el('div', 'small ' + (w.error ? 'err' : 'ok'), w.error ? ('ошибка: ' + w.error) : ('выполнено: HTTP ' + w.status_code + ' ' + (w.response_body || ''))));
+      }
+      host.appendChild(box);
+    });
+  }
+  async function loadWrites() {
+    try {
+      const resp = await fetch('/api/db/write-requests', { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) return;
+      renderWrites(await resp.json());
+    } catch (e) { console.error(e); }
+  }
+  async function createWrite() {
+    const body = {
+      method: document.getElementById('dbMethod').value,
+      path: document.getElementById('dbPath').value,
+      content_type: document.getElementById('dbContentType').value,
+      body: document.getElementById('dbBody').value
+    };
+    try {
+      await api('/api/db/write-requests', body);
+      document.getElementById('dbBody').value = '';
+      loadWrites();
+    } catch (e) { alert('Ошибка: ' + e.message); }
+  }
+
+  // ---- SSE ----
+  function connectSSE() {
+    const status = document.getElementById('sseStatus');
+    const es = new EventSource('/events');
+    es.onopen = function () { status.textContent = 'SSE: онлайн'; };
+    es.onerror = function () { status.textContent = 'SSE: переподключение…'; };
+    es.addEventListener('snapshot', function (e) {
+      try { state = JSON.parse(e.data); serverOffset = Date.parse(state.time) - Date.now(); render(); } catch (err) { console.error(err); }
+    });
+    es.addEventListener('tail', function (e) {
+      try { JSON.parse(e.data).forEach(appendStream); } catch (err) {}
+    });
+    es.addEventListener('step', function (e) {
+      try { appendStream(JSON.parse(e.data)); } catch (err) {}
+      scheduleRefresh();
+    });
+  }
+
+  window.setDefaultDelay = setDefaultDelay;
+  window.createWrite = createWrite;
+  // Expose a few functions used by inline handlers.
+  window.doAction = doAction;
+
+  refresh();
+  loadWrites();
+  connectSSE();
+  setInterval(renderList, 500);
+  // Keep relative countdown in the selected card fresh too.
+  setInterval(function () { if (selected) renderDetail(); }, 1000);
+})();
+</script>
+</body>
+</html>

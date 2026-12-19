@@ -36,6 +36,7 @@ type ItemView struct {
 	OEM          string `json:"oem,omitempty"`
 	Cross        string `json:"cross,omitempty"`
 	Donor        string `json:"donor,omitempty"`
+	Image        string `json:"image,omitempty"`
 	Stock        Stock  `json:"stock"`
 	Free         int    `json:"free"`
 	Expected     int    `json:"expected"`
@@ -376,6 +377,7 @@ func itemView(p Part) ItemView {
 		OEM:          p.OEM,
 		Cross:        p.Cross,
 		Donor:        p.Donor,
+		Image:        p.Image,
 		Stock:        p.Stock,
 		Free:         p.Free(),
 		Expected:     p.Expected(),

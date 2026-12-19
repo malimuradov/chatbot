@@ -9,7 +9,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"chatbot/bazon"
+	"chatbot/bridge/internal/dbapi"
+	"chatbot/bridge/rules"
 )
+
+const channelBitrix = "bitrix"
 
 const (
 	eventMessageAdd = "ONIMBOTV2MESSAGEADD"
@@ -33,14 +39,29 @@ type ChatAPI interface {
 
 // Bridge turns bot events into catalog lookups or chatbot calls and back into
 // replies.
+//
+// The auto-reply path only ever receives a dbapi.Reader; no *dbapi.Writer is
+// stored here, so the bridge code cannot perform an ungated write.
 type Bridge struct {
-	BotID   int64
-	API     BotAPI
-	Chat    ChatAPI
-	Catalog CatalogAPI
-	Learn   *Learner
-	Seen    *deduper
-	Log     *log.Logger
+	BotID      int64
+	API        BotAPI
+	Chat       ChatAPI
+	Catalog    CatalogAPI
+	Learn      *Learner
+	Rules      *rules.Set
+	BotRules   *rules.BotSet
+	DB         dbapi.Reader
+	Bazon      *bazon.Service
+	Admin      AdminNotifier
+	ReviewGate ReviewGate
+	Seen       *deduper
+	Log        *log.Logger
+
+	// Engine enables the delayed/aggregated reply pipeline (Run + HandleEvent).
+	// When nil, Handle keeps the original immediate behavior for tests and
+	// legacy callers.
+	Engine      *Engine
+	DebugEvents bool
 }
 
 // Handle processes one event. Non-message events, system messages, the bot's
@@ -73,15 +94,29 @@ func (b *Bridge) Handle(ctx context.Context, ev Event) error {
 		return nil
 	}
 
-	reply, source, terms, err := b.answer(ctx, userIDFor(ev), text)
+	profile := b.Rules.For(dialogID, channelBitrix)
+	reply, source, terms, err := b.answerWith(ctx, b.DB, userIDFor(ev), dialogID, channelBitrix, profile, text)
 	if err != nil {
 		return err
 	}
-	if b.Learn != nil {
-		b.Learn.RecordCandidates(userIDFor(ev), text, terms)
-	}
 	if strings.TrimSpace(reply) == "" {
 		return nil
+	}
+	// Every draft is checked in code before it can be sent. A hard violation
+	// gets one regeneration attempt; if it still fails, or a review rule is not
+	// confirmed, the draft is blocked here.
+	reply, allowed, err := b.enforceDraft(ctx, draftForRules{
+		userID: userIDFor(ev), dialogID: dialogID, channel: channelBitrix,
+		question: text, draft: reply, source: source, profile: profile,
+	})
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return nil
+	}
+	if b.Learn != nil {
+		b.Learn.RecordCandidates(userIDFor(ev), text, terms)
 	}
 	if err := b.send(ctx, dialogID, reply); err != nil {
 		return fmt.Errorf("send message to %s: %w", dialogID, err)
@@ -102,34 +137,99 @@ func (b *Bridge) Handle(ctx context.Context, ev Event) error {
 // the learned history when the catalog knows the part name but has no rows, and
 // the local chatbot for everything else (greetings, delivery, returns, ...).
 func (b *Bridge) answer(ctx context.Context, userID, text string) (string, string, []CatalogTerm, error) {
-	if b.Catalog != nil {
-		res, err := b.Catalog.Lookup(ctx, text, 5)
-		if err != nil {
-			b.logf("catalog lookup failed: %v; falling back", err)
-		} else {
-			if out := renderCatalogAnswer(res); out != "" {
-				return out, "catalog", res.Query.Terms, nil
+	return b.answerWith(ctx, b.DB, userID, userID, channelBitrix, b.Rules.For(userID, channelBitrix), text)
+}
+
+// answerWith applies the effective rule profile at both deterministic points:
+// the profile instructions (and any Bazon data context) are added to the text
+// sent to /chat, and the produced answer is reviewed before it is returned.
+// The auto-reply path receives only the read-only dbapi.Reader surface.
+func (b *Bridge) answerWith(ctx context.Context, reader dbapi.Reader, userID, dialogID, channel string, profile rules.Profile, text string) (string, string, []CatalogTerm, error) {
+	return b.answerWithHint(ctx, reader, userID, dialogID, channel, profile, text, "")
+}
+
+// answerWithHint is answerWith plus an optional administrator regeneration
+// hint. The hint is appended only to the chatbot prompt; catalog/Bazon paths
+// keep using the original question.
+func (b *Bridge) answerWithHint(ctx context.Context, reader dbapi.Reader, userID, dialogID, channel string, profile rules.Profile, text, hint string) (string, string, []CatalogTerm, error) {
+	_ = reader // DB reads, when configured, are read-only by construction.
+	bazonContext := ""
+	if b.Bazon != nil {
+		out := b.Bazon.Handle(ctx, bazon.Message{
+			UserID:         userID,
+			DialogID:       dialogID,
+			Channel:        channel,
+			Text:           text,
+			DBWriteAllowed: profile.DBWriteAllowed,
+			AllowPII:       profile.AllowPII,
+		})
+		if out.Err != nil {
+			// The connector already records method/level/dialog/status/duration;
+			// do not echo raw API errors (they can contain PII or token fragments).
+			b.logf("bazon %s failed", out.Method)
+		}
+		if out.Handled {
+			if strings.TrimSpace(out.Reply) != "" {
+				reply, _ := profile.Review(text, out.Reply)
+				return reply, "bazon", nil, nil
 			}
-			// Only an unknown part name is worth a history lookup. Greetings
-			// and order questions go to the chatbot unchanged.
-			if res.Reason == "no_match" {
-				if reply, ok := b.Learn.Recall(text); ok {
-					return reply, "history", res.Query.Terms, nil
-				}
+			if strings.TrimSpace(out.Context) != "" {
+				// Data question: skip catalog/history and let the chatbot answer
+				// strictly from the compressed Bazon context.
+				bazonContext = out.Context
 			}
 		}
-	} else if reply, ok := b.Learn.Recall(text); ok {
-		return reply, "history", nil, nil
 	}
 
-	reply, err := b.Chat.Chat(ctx, userID, text)
+	if bazonContext == "" {
+		if b.Catalog != nil {
+			res, err := b.Catalog.Lookup(ctx, text, 5)
+			if err != nil {
+				b.logf("catalog lookup failed: %v; falling back", err)
+			} else {
+				if out := renderCatalogAnswerFor(res, wantsPhoto(text)); out != "" {
+					reply, _ := profile.Review(text, out)
+					return reply, "catalog", res.Query.Terms, nil
+				}
+				// Only an unknown part name is worth a history lookup. Greetings
+				// and order questions go to the chatbot unchanged.
+				if res.Reason == "no_match" {
+					if reply, ok := b.Learn.Recall(text); ok {
+						reply, _ = profile.Review(text, reply)
+						return reply, "history", res.Query.Terms, nil
+					}
+				}
+			}
+		} else if reply, ok := b.Learn.Recall(text); ok {
+			reply, _ = profile.Review(text, reply)
+			return reply, "history", nil, nil
+		}
+	}
+
+	sent := profile.ComposeChatText(text, bazonContext)
+	if h := strings.TrimSpace(hint); h != "" {
+		sent += "\n\nУказание администратора для этого ответа: " + h
+	}
+	reply, err := b.Chat.Chat(ctx, userID, sent)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("chat: %w", err)
 	}
 	if reply.RateLimited {
 		b.logf("chatbot rate limited the turn for %s; showing its text anyway", userID)
 	}
-	return renderReply(reply), "chatbot", nil, nil
+	return reviewChatReply(profile, text, reply), "chatbot", nil, nil
+}
+
+// reviewChatReply runs the post-reply checks on the reply text before options
+// are rendered. On refusal the options are dropped; otherwise the trimmed text
+// with the disclaimer keeps the options as a numbered list.
+func reviewChatReply(profile rules.Profile, question string, reply ChatReply) string {
+	out, refused := profile.Review(question, strings.TrimSpace(reply.Text))
+	if refused {
+		reply.Options = nil
+	}
+	reply.Text = out
+	return renderReply(reply)
 }
 
 func termNames(terms []CatalogTerm) []string {
@@ -176,7 +276,13 @@ func (b *Bridge) Run(ctx context.Context, interval time.Duration) error {
 			offset = res.NextOffset
 		}
 		for _, ev := range res.Events {
-			if err := b.Handle(ctx, ev); err != nil {
+			var err error
+			if b.Engine != nil {
+				err = b.Engine.HandleEvent(ctx, ev)
+			} else {
+				err = b.Handle(ctx, ev)
+			}
+			if err != nil {
 				if ctx.Err() != nil {
 					return nil
 				}

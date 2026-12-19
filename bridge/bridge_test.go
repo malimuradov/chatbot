@@ -5,7 +5,20 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"chatbot/bridge/rules"
 )
+
+// testEmptyBotRules is a valid bot-rules set with no enabled rules; existing
+// bridge tests that do not exercise bot rules still pass through the
+// fail-closed check instead of hitting a nil (unloaded) set.
+var testEmptyBotRules = func() *rules.BotSet {
+	set, err := rules.ParseBot([]byte(`{"version":1,"globalRules":[],"chatRules":[]}`))
+	if err != nil {
+		panic(err)
+	}
+	return set
+}()
 
 type sentMessage struct {
 	botID    int64
@@ -69,10 +82,11 @@ func (f *fakeChatAPI) Chat(ctx context.Context, userID, text string) (ChatReply,
 
 func newTestBridge(bot *fakeBotAPI, chat *fakeChatAPI) *Bridge {
 	return &Bridge{
-		BotID: 42,
-		API:   bot,
-		Chat:  chat,
-		Seen:  newDeduper(time.Hour, 100),
+		BotID:    42,
+		API:      bot,
+		Chat:     chat,
+		BotRules: testEmptyBotRules,
+		Seen:     newDeduper(time.Hour, 100),
 	}
 }
 

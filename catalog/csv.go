@@ -12,8 +12,7 @@ import (
 )
 
 // LoadCSV parses the CP1251 semicolon-separated catalog export into memory.
-// The preview image column is skipped: it is the largest field and is not used
-// by any answer.
+// Only the first public URL of the preview column is kept (see firstURL).
 func LoadCSV(path string) (*Store, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -143,7 +142,8 @@ func firstURL(raw string) string {
 	return ""
 }
 
-func parseIntLoose(s string) int {	var digits strings.Builder
+func parseIntLoose(s string) int {
+	var digits strings.Builder
 	for _, r := range s {
 		if r >= '0' && r <= '9' {
 			digits.WriteRune(r)
