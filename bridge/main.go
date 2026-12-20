@@ -66,6 +66,19 @@ func run(logger *log.Logger, importPath, askText string) error {
 	}
 	logger.Printf("bot rules: loaded %s (%d rules)", cfg.BotRulesPath, botRuleSet.Len())
 
+	// Deterministic standard replies (used-parts FAQ) are strict and optional
+	// to disable via STANDARD_REPLIES_PATH=off.
+	var standardReplies *StandardReplySet
+	if cfg.StandardPath != "" {
+		standardReplies, err = LoadStandardReplies(cfg.StandardPath)
+		if err != nil {
+			return err
+		}
+		logger.Printf("standard replies: loaded %s (%d replies)", cfg.StandardPath, standardReplies.Len())
+	} else {
+		logger.Printf("standard replies: disabled (STANDARD_REPLIES_PATH=off)")
+	}
+
 	// DB API: the auto-reply path receives only the read-only Reader. A Writer
 	// is never constructed here; it exists only for the explicit admin CLI
 	// command and only when DB_MODE=read_write.
@@ -103,7 +116,7 @@ func run(logger *log.Logger, importPath, askText string) error {
 		return nil
 	}
 
-	chat, err := NewChatClient(cfg.ChatbotURL)
+	chat, err := NewChatClientWithTimeout(cfg.ChatbotURL, cfg.ChatbotTimeout)
 	if err != nil {
 		return err
 	}
@@ -129,11 +142,28 @@ func run(logger *log.Logger, importPath, askText string) error {
 		logger.Printf("bazon: disabled (BAZON_TOKEN is not set); only catalog/history/chatbot are used")
 	}
 
+	// Avito link resolver: isolated adapter (POST JSON -> {url}). Without it
+	// approval replies honestly say the listing link could not be obtained.
+	if cfg.AvitoResolverURL != "" {
+		resolver, err := NewHTTPAvitoResolver(cfg.AvitoResolverURL, cfg.AvitoResolverToken, 0)
+		if err != nil {
+			return fmt.Errorf("avito resolver: %w", err)
+		}
+		if bazonService != nil {
+			bazonService.SetAvitoResolver(resolver)
+			logger.Printf("avito resolver: enabled (endpoint configured; results must be avito.ru links)")
+		} else {
+			logger.Printf("avito resolver: configured but Bazon is disabled; resolver unused")
+		}
+	} else {
+		logger.Printf("avito resolver: disabled (AVITO_RESOLVER_URL is not set); approval links will be reported unavailable")
+	}
+
 	// -ask answers one question locally, exactly as the bridge would in
 	// Bitrix24, but without polling or sending anything. Useful for checking
 	// the catalog and dictionary before talking to a customer.
 	if askText != "" {
-		b := &Bridge{Chat: chat, Catalog: catalog, Learn: learner, Rules: ruleSet, BotRules: botRuleSet, DB: dbReader, Bazon: bazonService, Log: logger}
+		b := &Bridge{Chat: chat, Catalog: catalog, Learn: learner, Rules: ruleSet, BotRules: botRuleSet, DB: dbReader, Bazon: bazonService, StandardReplies: standardReplies, Log: logger}
 		out, source, _, err := b.answer(context.Background(), "cli", askText)
 		if err != nil {
 			return err
@@ -181,34 +211,53 @@ func run(logger *log.Logger, importPath, askText string) error {
 		botID, cfg.BotCode, cfg.BotType, cfg.APIBaseURL, cfg.ChatbotURL, catalogSource(cfg), cfg.PollInterval)
 
 	admin := &LogAdminNotifier{Log: logger, API: vibe, BotID: botID, DialogID: cfg.AdminDialogID}
-	bridge := &Bridge{
-		BotID:       botID,
-		API:         vibe,
-		Chat:        chat,
-		Catalog:     catalog,
-		Learn:       learner,
-		Rules:       ruleSet,
-		BotRules:    botRuleSet,
-		DB:          dbReader,
-		Bazon:       bazonService,
-		Admin:       admin,
-		Seen:        newDeduper(10*time.Minute, 10000),
-		Log:         logger,
-		DebugEvents: cfg.EventDebug,
+	photos := NewPhotoFetcherConfigured(cfg.PhotoMaxBytes, cfg.PhotoAllowedHosts, cfg.PhotoAllowedPathPrefixes)
+	journal, err := NewPhotoJournal(cfg.DialogDataDir)
+	if err != nil {
+		return fmt.Errorf("photo journal: %w", err)
 	}
+	bridge := &Bridge{
+		BotID:             botID,
+		API:               vibe,
+		Chat:              chat,
+		Catalog:           catalog,
+		Learn:             learner,
+		Rules:             ruleSet,
+		BotRules:          botRuleSet,
+		DB:                dbReader,
+		Bazon:             bazonService,
+		Admin:             admin,
+		StandardReplies:   standardReplies,
+		AvitoDialogs:      cfg.AvitoDialogs,
+		Photos:            photos,
+		PhotoJournal:      journal,
+		PhotoRequestWords: cfg.PhotoRequestWords,
+		PhotoAllWords:     cfg.PhotoAllWords,
+		PhotoMoreWords:    cfg.PhotoMoreWords,
+		AdminDialogID:     cfg.AdminDialogID,
+		AdminTestMode:     cfg.AdminTestMode,
+		Seen:              newDeduper(10*time.Minute, 10000),
+		Log:               logger,
+		DebugEvents:       cfg.EventDebug,
+	}
+	if cfg.AdminTestMode {
+		logger.Printf("admin test mode: all replies and photos go to ADMIN_DIALOG_ID=%s; clients receive nothing", cfg.AdminDialogID)
+	}
+	logger.Printf("photos: batch_size=%d max_bytes=%d allowed_hosts=%d allowed_path_prefixes=%d journal=%s", cfg.PhotoBatchSize, cfg.PhotoMaxBytes, len(cfg.PhotoAllowedHosts), len(cfg.PhotoAllowedPathPrefixes), journal.dir)
 
 	// Delayed replies + admin panel. Secrets are registered with the masker so
 	// no log/stream line can echo them; the panel token never goes into a log.
-	masker := NewMasker(cfg.APIKey, cfg.DB.APIKey, cfg.AdminToken, cfg.Bazon.Token)
+	masker := NewMasker(cfg.APIKey, cfg.DB.APIKey, cfg.AdminToken, cfg.Bazon.Token, cfg.AvitoResolverToken)
 	hub := NewHub(masker, logger, 500)
 	dbCtx := newDBAPIContext(dbReader, cfg.DBContextPath, masker)
 	engine, err := NewEngine(EngineConfig{
-		DefaultDelay: cfg.ReplyDelay,
-		SendGap:      cfg.SendGap,
-		MaxParts:     5,
-		DataDir:      cfg.DialogDataDir,
-		TickInterval: 100 * time.Millisecond,
-		EventDebug:   cfg.EventDebug,
+		DefaultDelay:   cfg.ReplyDelay,
+		SendGap:        cfg.SendGap,
+		MaxParts:       5,
+		PhotoBatchSize: cfg.PhotoBatchSize,
+		DataDir:        cfg.DialogDataDir,
+		TickInterval:   100 * time.Millisecond,
+		EventDebug:     cfg.EventDebug,
 	}, EngineDeps{
 		Bridge: bridge, DBContext: dbCtx, Hub: hub, Log: logger, Masker: masker,
 	})

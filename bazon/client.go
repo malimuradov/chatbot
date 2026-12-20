@@ -20,9 +20,11 @@ import (
 )
 
 const (
-	// DefaultBaseURL is the only production endpoint the client will talk to.
-	DefaultBaseURL = "https://triaparts.baz-on.ru/external-api/v2"
-	allowedHost    = "triaparts.baz-on.ru"
+	// DefaultBaseURL is the endpoint documented in bazon.txt (Servers, lines 6
+	// and 33). It is the only production endpoint the client will talk to.
+	DefaultBaseURL  = "https://" + allowedHost + allowedBasePath
+	allowedHost     = "triaparts.baz-on.ru"
+	allowedBasePath = "/external-api/v2"
 
 	maxResponseBytesDefault = 2 << 20 // 2 MiB
 	maxReadAttempts         = 3
@@ -33,6 +35,8 @@ const (
 // Sentinel errors. They are wrapped with details, so use errors.Is.
 var (
 	ErrMissingToken         = errors.New("BAZON_TOKEN не задан")
+	ErrMissingBaseURL       = errors.New("BAZON_BASE_URL не задан")
+	ErrInvalidBaseURL       = errors.New("BAZON_BASE_URL должен быть " + DefaultBaseURL)
 	ErrUnknownMethod        = errors.New("неизвестный метод Bazon")
 	ErrReadOnly             = errors.New("запись запрещена: BAZON_MODE=readonly")
 	ErrChatNotAllowed       = errors.New("чат не входит в BAZON_WRITE_CHATS")
@@ -54,11 +58,13 @@ type Logger interface {
 
 // Session carries the policy context for one user request.
 type Session struct {
-	DialogID       string
-	Channel        string
-	UserText       string
-	DBWriteAllowed bool
-	AllowPII       bool
+	DialogID          string
+	Channel           string
+	UserText          string
+	DBWriteAllowed    bool
+	AllowPII          bool
+	PhotoRequest      string
+	PhotoFollowupOnly bool
 }
 
 // APIError is a non-2xx response from Bazon (or a refused redirect). The raw
@@ -125,10 +131,31 @@ type Client struct {
 	now              func() time.Time
 }
 
-// NewClient creates the production client pinned to the Bazon host. The token
-// must come from BAZON_TOKEN (Config.Token); it is never placed in a URL.
+// parseConfiguredBaseURL accepts only the HTTPS endpoint documented in
+// bazon.txt; BAZON_BASE_URL is validated before any client is built.
+func parseConfiguredBaseURL(raw string) (*url.URL, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, ErrMissingBaseURL
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Hostname(), allowedHost) ||
+		u.Port() != "" || u.User != nil || u.Path != allowedBasePath ||
+		u.RawPath != "" || u.RawQuery != "" || u.Fragment != "" {
+		return nil, ErrInvalidBaseURL
+	}
+	return u, nil
+}
+
+// NewClient creates the production client for the documented Bazon endpoint.
+// The token must come from BAZON_TOKEN and the endpoint from BAZON_BASE_URL
+// (Config); neither is ever placed in a URL or logged. Without BAZON_BASE_URL
+// the enabled connector refuses to start.
 func NewClient(cfg Config, logger Logger) (*Client, error) {
-	base, err := url.Parse(DefaultBaseURL)
+	if strings.TrimSpace(cfg.Token) == "" {
+		return nil, ErrMissingToken
+	}
+	base, err := parseConfiguredBaseURL(cfg.BaseURL)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +217,7 @@ func newClient(cfg Config, base *url.URL, hc *http.Client, logger Logger, test b
 	}
 	if !test {
 		if base.Scheme != "https" || !strings.EqualFold(base.Hostname(), allowedHost) ||
-			base.Port() != "" || base.User != nil {
+			base.Port() != "" || base.User != nil || base.Path != allowedBasePath || base.RawPath != "" {
 			return nil, fmt.Errorf("Bazon endpoint must be %s", DefaultBaseURL)
 		}
 	}

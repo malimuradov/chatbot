@@ -82,11 +82,17 @@ func TestRulesCheckCLI(t *testing.T) {
 	}
 }
 
-func TestRulesCheckCLIWithBundledDisabledExamples(t *testing.T) {
-	draft := writeTempFile(t, "draft.txt", "Любой текст проходит, пока примеры выключены.")
+func TestRulesCheckCLIWithBundledRules(t *testing.T) {
+	draft := writeTempFile(t, "draft.txt", "Здравствуйте! Уточните, пожалуйста, нужную деталь и автомобиль.")
 	var out, errOut bytes.Buffer
 	code := runRulesCommand([]string{"check", "-rules", "rules/bot_rules.json", draft}, &out, &errOut)
 	if code != 0 || !strings.Contains(out.String(), "OK") {
 		t.Fatalf("bundled rules: code=%d out=%q err=%q", code, out.String(), errOut.String())
+	}
+	bad := writeTempFile(t, "bad.txt", "Эта деталь 100% подходит.")
+	out.Reset()
+	code = runRulesCommand([]string{"check", "-rules", "rules/bot_rules.json", bad}, &out, &errOut)
+	if code != 1 || !strings.Contains(out.String(), "no-fitment-guarantees") {
+		t.Fatalf("bundled rules accepted guarantee phrase: code=%d out=%q err=%q", code, out.String(), errOut.String())
 	}
 }

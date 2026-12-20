@@ -28,6 +28,7 @@ const (
 // and is never logged.
 type Config struct {
 	Token             string
+	BaseURL           string
 	Mode              Mode
 	WriteChats        map[string]struct{}
 	CriticalEnabled   bool
@@ -51,10 +52,21 @@ func LoadConfigFrom(getenv func(string) string) (Config, error) {
 	}
 	cfg := Config{
 		Token:             strings.TrimSpace(getenv("BAZON_TOKEN")),
+		BaseURL:           strings.TrimSpace(getenv("BAZON_BASE_URL")),
 		Mode:              ModeReadOnly,
 		WriteChats:        make(map[string]struct{}),
 		MaxContextRecords: defaultMaxRecords,
 		Timeout:           defaultTimeout,
+	}
+
+	if cfg.BaseURL != "" {
+		u, err := parseConfiguredBaseURL(cfg.BaseURL)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.BaseURL = u.String()
+	} else if cfg.Enabled() {
+		return Config{}, fmt.Errorf("%w: укажите %s (или не задавайте BAZON_TOKEN, чтобы отключить Bazon)", ErrMissingBaseURL, DefaultBaseURL)
 	}
 
 	rawMode := strings.ToLower(strings.TrimSpace(getenv("BAZON_MODE")))

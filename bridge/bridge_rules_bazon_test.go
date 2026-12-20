@@ -569,6 +569,7 @@ func TestLoadConfigRulesAndBazonDefaults(t *testing.T) {
 	t.Setenv("ADMIN_LISTEN_ADDR", "")
 	t.Setenv("RULES_PATH", "")
 	t.Setenv("BAZON_TOKEN", "")
+	t.Setenv("BAZON_BASE_URL", "")
 	t.Setenv("BAZON_MODE", "")
 	t.Setenv("BAZON_WRITE_CHATS", "")
 	t.Setenv("BAZON_CRITICAL_ENABLED", "")
@@ -585,6 +586,11 @@ func TestLoadConfigRulesAndBazonDefaults(t *testing.T) {
 	}
 
 	t.Setenv("BAZON_TOKEN", "secret-token")
+	t.Setenv("BAZON_BASE_URL", "")
+	if _, err := LoadConfig(); err == nil || !strings.Contains(err.Error(), "BAZON_BASE_URL") {
+		t.Fatalf("enabled Bazon without BAZON_BASE_URL err = %v, want clear BAZON_BASE_URL error", err)
+	}
+	t.Setenv("BAZON_BASE_URL", bazon.DefaultBaseURL)
 	t.Setenv("BAZON_MODE", "readwrite")
 	t.Setenv("BAZON_WRITE_CHATS", "chat-1, chat-2")
 	t.Setenv("BAZON_CRITICAL_ENABLED", "true")
@@ -593,7 +599,7 @@ func TestLoadConfigRulesAndBazonDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !cfg.Bazon.Enabled() || cfg.Bazon.Mode != bazon.ModeReadWrite || !cfg.Bazon.CriticalEnabled ||
+	if !cfg.Bazon.Enabled() || cfg.Bazon.BaseURL != bazon.DefaultBaseURL || cfg.Bazon.Mode != bazon.ModeReadWrite || !cfg.Bazon.CriticalEnabled ||
 		cfg.Bazon.MaxContextRecords != 8 || len(cfg.Bazon.WriteChats) != 2 {
 		t.Fatalf("bazon config = %+v", cfg.Bazon)
 	}

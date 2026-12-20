@@ -149,14 +149,82 @@ func TestNewClientPinsBazonHostAndTokenRequired(t *testing.T) {
 		t.Fatal("non-loopback test URL accepted")
 	}
 	if _, err := NewClient(Config{}, nil); !errors.Is(err, ErrMissingToken) {
-		t.Fatalf("NewClient without token err = %v", err)
+		t.Fatalf("NewClient without token err = %v, want ErrMissingToken", err)
 	}
-	c, err := NewClient(Config{Token: testToken}, nil)
+	if _, err := NewClient(Config{Token: testToken}, nil); !errors.Is(err, ErrMissingBaseURL) {
+		t.Fatalf("NewClient without base URL err = %v, want ErrMissingBaseURL", err)
+	}
+	for _, raw := range []string{
+		"http://triaparts.baz-on.ru/external-api/v2",
+		"https://evil.example.com/external-api/v2",
+		"https://triaparts.baz-on.ru:444/external-api/v2",
+		"https://triaparts.baz-on.ru/external-api/v2/",
+		"https://triaparts.baz-on.ru/external-api/v2?x=1",
+		"https://triaparts.baz-on.ru/external-api/v2#frag",
+		"https://user:pass@triaparts.baz-on.ru/external-api/v2",
+		"not a url",
+	} {
+		_, err := NewClient(Config{Token: testToken, BaseURL: raw}, nil)
+		if !errors.Is(err, ErrInvalidBaseURL) {
+			t.Errorf("NewClient base %q err = %v, want ErrInvalidBaseURL", raw, err)
+		}
+		if err != nil && strings.Contains(err.Error(), testToken) {
+			t.Fatalf("NewClient error leaked token: %v", err)
+		}
+	}
+	c, err := NewClient(Config{Token: testToken, BaseURL: DefaultBaseURL}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.base.String() != DefaultBaseURL {
-		t.Fatalf("base = %s", c.base)
+		t.Fatalf("base = %s, want %s", c.base, DefaultBaseURL)
+	}
+}
+
+func TestLoadConfigRequiresDocumentedBaseURLWhenEnabled(t *testing.T) {
+	env := map[string]string{}
+	cfg, err := LoadConfigFrom(func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatalf("disabled config: %v", err)
+	}
+	if cfg.Enabled() || cfg.BaseURL != "" {
+		t.Fatalf("disabled config = %+v, want no token/base URL", cfg)
+	}
+
+	env["BAZON_TOKEN"] = testToken
+	_, err = LoadConfigFrom(func(k string) string { return env[k] })
+	if !errors.Is(err, ErrMissingBaseURL) {
+		t.Fatalf("enabled without BAZON_BASE_URL err = %v, want ErrMissingBaseURL", err)
+	}
+	if err != nil && (strings.Contains(err.Error(), testToken) || !strings.Contains(err.Error(), "BAZON_BASE_URL")) {
+		t.Fatalf("unclear or leaky config error: %v", err)
+	}
+
+	for _, raw := range []string{
+		"http://triaparts.baz-on.ru/external-api/v2",
+		"https://triaparts.baz-on.ru/external-api/v2/",
+		"https://triaparts.baz-on.ru/external-api/v1",
+		"https://other.baz-on.ru/external-api/v2",
+		"https://triaparts.baz-on.ru:444/external-api/v2",
+		"https://triaparts.baz-on.ru/external-api/v2?x=1",
+	} {
+		env["BAZON_BASE_URL"] = raw
+		_, err := LoadConfigFrom(func(k string) string { return env[k] })
+		if !errors.Is(err, ErrInvalidBaseURL) {
+			t.Errorf("BAZON_BASE_URL=%q err = %v, want ErrInvalidBaseURL", raw, err)
+		}
+		if err != nil && strings.Contains(err.Error(), testToken) {
+			t.Fatalf("config error leaked token: %v", err)
+		}
+	}
+
+	env["BAZON_BASE_URL"] = "  " + DefaultBaseURL + "  "
+	cfg, err = LoadConfigFrom(func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatalf("valid enabled config: %v", err)
+	}
+	if !cfg.Enabled() || cfg.BaseURL != DefaultBaseURL {
+		t.Fatalf("enabled config = token:%v base:%q", cfg.Enabled(), cfg.BaseURL)
 	}
 }
 

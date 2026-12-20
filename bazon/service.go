@@ -27,6 +27,11 @@ type Message struct {
 	Text           string
 	DBWriteAllowed bool
 	AllowPII       bool
+	// PhotoRequest is the bridge-detected photo request mode: none/preview/
+	// all/more. PhotoFollowupOnly is true when the message contains only the
+	// configured photo-request wording and no new part/donor descriptors.
+	PhotoRequest      string
+	PhotoFollowupOnly bool
 }
 
 // Outcome is the connector's decision for one message.
@@ -39,8 +44,14 @@ type Outcome struct {
 	Handled bool
 	Reply   string
 	Context string
+	Photos  []string
 	Method  string
 	Err     error
+	// NeedsAdmin asks the bridge to hand the draft to an administrator
+	// instead of auto-sending it (for example, a photo request for a Bazon
+	// card that cannot be identified). No photos are ever guessed in that case.
+	NeedsAdmin  bool
+	AdminReason string
 }
 
 var confirmRe = regexp.MustCompile(`(?i)^\s*подтверждаю\s+(\d{6})\s*\.?$`)
@@ -64,6 +75,13 @@ type Service struct {
 	mu      sync.Mutex
 	pending map[string]pendingAction
 	order   []string
+
+	// Parts flow state: per-dialog donor/part context, cached part-name
+	// dictionary, and the optional Avito listing resolver.
+	parts           map[string]*partSession
+	avito           AvitoResolver
+	partnames       []partnameInfo
+	partnamesLoaded bool
 }
 
 // NewService wraps a ready client. A nil client returns a disabled service
@@ -100,11 +118,13 @@ func (s *Service) Handle(ctx context.Context, msg Message) Outcome {
 		return Outcome{}
 	}
 	sess := Session{
-		DialogID:       strings.TrimSpace(msg.DialogID),
-		Channel:        msg.Channel,
-		UserText:       text,
-		DBWriteAllowed: msg.DBWriteAllowed,
-		AllowPII:       msg.AllowPII,
+		DialogID:          strings.TrimSpace(msg.DialogID),
+		Channel:           msg.Channel,
+		UserText:          text,
+		DBWriteAllowed:    msg.DBWriteAllowed,
+		AllowPII:          msg.AllowPII,
+		PhotoRequest:      normalizePhotoRequest(msg.PhotoRequest),
+		PhotoFollowupOnly: msg.PhotoFollowupOnly,
 	}
 
 	// 1. Confirmation replies are always consumed by the pending flow.
@@ -121,7 +141,16 @@ func (s *Service) Handle(ctx context.Context, msg Message) Outcome {
 		return s.write(ctx, sess, wi)
 	}
 
-	// 3. Read intents become bounded context for the chatbot instead of a
+	// 3. Parts/donor selection flow (uses real Bazon payloads only). Read
+	// intents are checked first so a generic data request never hits the
+	// part-name dictionary needlessly.
+	if _, isRead := detectReadIntent(text); !isRead {
+		if out, ok := s.handleParts(ctx, sess, text); ok {
+			return out
+		}
+	}
+
+	// 4. Read intents become bounded context for the chatbot instead of a
 	// direct reply.
 	if ri, ok := detectReadIntent(text); ok {
 		if ri.Params == nil {

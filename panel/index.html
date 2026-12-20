@@ -131,7 +131,7 @@
   <header>
     <div>
       <h1>Управление ботом</h1>
-      <p class="sub">Chatbot · каталог запчастей · мост Битрикс24</p>
+      <p class="sub">Chatbot · Bazon · мост Битрикс24</p>
     </div>
     <div class="panel-state"><span class="dot ok" id="panelDot"></span><span id="panelText">Панель запущена</span><small id="checkedAt"></small></div>
   </header>
@@ -141,7 +141,7 @@
   <section class="card toolbar">
     <div class="toolbar-text">
       <b>Весь стек</b>
-      <span>Запуск: Chatbot → каталог → мост. Остановка в обратном порядке.</span>
+      <span>Запуск: Chatbot → мост. Остановка в обратном порядке.</span>
     </div>
     <div class="toolbar-actions">
       <button type="button" class="btn primary" data-all="start">Запустить всё</button>
@@ -156,7 +156,7 @@
 
   <section class="card">
     <h2>Проверить ответ</h2>
-    <p class="hint">Локальный запрос через мост (каталог → история → chatbot), без отправки в Битрикс24.</p>
+    <p class="hint">Локальный запрос через мост (Bazon → история → chatbot), без отправки в Битрикс24.</p>
     <div class="ask-row">
       <input id="askInput" type="text" placeholder="Например: есть ли фара на бмв х1 2019?" autocomplete="off" maxlength="1000">
       <button type="button" id="askBtn" class="btn primary">Спросить</button>
@@ -175,7 +175,6 @@
       <div class="logs-tools">
         <div class="tabs" id="logTabs">
           <button type="button" class="tab active" data-log="chatbot">Chatbot</button>
-          <button type="button" class="tab" data-log="catalog">Каталог</button>
           <button type="button" class="tab" data-log="bridge">Мост</button>
         </div>
         <button type="button" class="btn small" id="refreshLogs">Обновить</button>
@@ -190,7 +189,7 @@
     <p class="hint" style="margin:12px 0 0">Секреты (VIBE_API_KEY, BAZON_TOKEN) не показываются и не логируются — они задаются в <code>bridge/.env</code>.</p>
   </section>
 
-  <footer>Панель доступна только с этого компьютера (loopback). Статус обновляется автоматически.</footer>
+  <footer>Панель слушает только loopback (127.0.0.1); для доступа с другого компьютера используйте SSH-туннель (см. panel/README.md). Статус обновляется автоматически.</footer>
 </div>
 
 <script>
@@ -316,9 +315,8 @@
     }
     addBadge(box, 'botId: ' + (cfg.bitrix_bot_id ? cfg.bitrix_bot_id : 'не зарегистрирован'), cfg.bitrix_bot_id ? 'ok' : 'warn');
     addBadge(box, 'bundle.reab: ' + (cfg.bundle ? 'есть' : 'нет'), cfg.bundle ? 'ok' : 'err');
-    addBadge(box, 'бинарники: ' + [cfg.chatbot_binary ? 'chatbot' : '', cfg.catalog_binary ? 'каталог' : '', cfg.bridge_binary ? 'мост' : ''].filter(Boolean).join(', '),
-      cfg.chatbot_binary && cfg.catalog_binary && cfg.bridge_binary ? 'ok' : 'err');
-    addBadge(box, 'CSV каталога: ' + (cfg.catalog_csv ? 'есть' : 'нет'), cfg.catalog_csv ? 'ok' : 'err');
+    addBadge(box, 'бинарники: ' + [cfg.chatbot_binary ? 'chatbot' : '', cfg.bridge_binary ? 'мост' : ''].filter(Boolean).join(', '),
+      cfg.chatbot_binary && cfg.bridge_binary ? 'ok' : 'err');
     addBadge(box, 'bridge/.env: ' + (cfg.bridge_env ? 'есть' : 'нет'), cfg.bridge_env ? 'ok' : 'err');
     addBadge(box, 'rules.json: ' + (cfg.bridge_rules ? 'есть' : 'нет'), cfg.bridge_rules ? 'ok' : 'err');
   }

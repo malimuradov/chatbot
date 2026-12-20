@@ -19,8 +19,9 @@ type messageSpan struct {
 }
 
 // splitCombinedQuestions joins unanswered client messages with a single space,
-// then splits the combined text after every '?' and at every line break.
-// Trimming removes surrounding whitespace without changing the question text.
+// then splits the combined text after every '?' (or run of '?'/'!') and at
+// every line break. Trimming removes surrounding whitespace without changing
+// the question text; punctuation-only leftovers are dropped.
 //
 // Joining with a space (not a newline) is deliberate: two ordinary messages
 // without a question mark or a line break form one request and receive one
@@ -52,7 +53,7 @@ func splitCombinedQuestions(msgs []PendingMessage) []QuestionUnit {
 		ts, te := trimByteRange(text, segStart, end)
 		if ts < te {
 			unitText := strings.TrimSpace(text[ts:te])
-			if unitText != "" {
+			if hasTextContent(unitText) {
 				covers := spansCovering(spans, ts, te)
 				out = append(out, QuestionUnit{Text: unitText, Covers: covers})
 			}
@@ -61,8 +62,15 @@ func splitCombinedQuestions(msgs []PendingMessage) []QuestionUnit {
 	for i := 0; i < len(text); i++ {
 		switch text[i] {
 		case '?':
-			emit(i + 1)
-			segStart = i + 1
+			// Keep runs like "???" or "?!?" as one delimiter; otherwise the
+			// extra question marks would become punctuation-only parts.
+			j := i + 1
+			for j < len(text) && (text[j] == '?' || text[j] == '!') {
+				j++
+			}
+			emit(j)
+			segStart = j
+			i = j - 1
 		case '\n':
 			emit(i)
 			segStart = i + 1
@@ -70,6 +78,18 @@ func splitCombinedQuestions(msgs []PendingMessage) []QuestionUnit {
 	}
 	emit(len(text))
 	return out
+}
+
+// hasTextContent reports whether a segment has at least one letter or digit.
+// A segment made only of punctuation (for example a leftover "?") is never a
+// question on its own.
+func hasTextContent(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return true
+		}
+	}
+	return false
 }
 
 func trimByteRange(s string, start, end int) (int, int) {

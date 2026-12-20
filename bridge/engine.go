@@ -35,6 +35,7 @@ const (
 	BlockGeneration   = "generation_error"
 	BlockSendFailed   = "send_failed"
 	BlockNoDraft      = "no_draft"
+	BlockNeedsAdmin   = "needs_admin"
 )
 
 // Clock lets tests drive every timer deterministically.
@@ -64,6 +65,7 @@ type DraftPart struct {
 	Text          string            `json:"text"`
 	Source        string            `json:"source,omitempty"`
 	Terms         []string          `json:"terms,omitempty"`
+	Photos        []string          `json:"photos,omitempty"`
 	Status        string            `json:"status"`
 	SentAt        *time.Time        `json:"sent_at,omitempty"`
 	Error         string            `json:"error,omitempty"`
@@ -117,12 +119,13 @@ type DialogSession struct {
 
 // EngineConfig controls the delayed reply pipeline.
 type EngineConfig struct {
-	DefaultDelay time.Duration
-	SendGap      time.Duration
-	MaxParts     int
-	DataDir      string
-	TickInterval time.Duration
-	EventDebug   bool
+	DefaultDelay   time.Duration
+	SendGap        time.Duration
+	MaxParts       int
+	PhotoBatchSize int
+	DataDir        string
+	TickInterval   time.Duration
+	EventDebug     bool
 }
 
 // EngineDeps are injected so production and offline tests share the same code.
@@ -165,6 +168,9 @@ func NewEngine(cfg EngineConfig, deps EngineDeps) (*Engine, error) {
 	}
 	if cfg.MaxParts <= 0 {
 		cfg.MaxParts = 5
+	}
+	if cfg.PhotoBatchSize < 1 || cfg.PhotoBatchSize > 10 {
+		cfg.PhotoBatchSize = 9
 	}
 	if cfg.DataDir == "" {
 		cfg.DataDir = "data"
@@ -480,7 +486,7 @@ func (e *Engine) HandleEvent(ctx context.Context, ev Event) error {
 	}
 
 	if e.cfg.EventDebug {
-		norm := normalizedEventForLog(ev, e.masker)
+		norm := normalizedEventForLogFor(ev, e.masker, e.bridge.dialogChannel(dialogID))
 		rawKeys := rawDataKeys(ev.RawData)
 		e.emitStep(dialogID, "event_debug", "normalized event: "+e.masker.Mask(mustJSON(norm))+" | raw keys: "+joinKeys(rawKeys, 80), map[string]any{
 			"normalized_event": norm,
@@ -513,11 +519,14 @@ func (e *Engine) HandleEvent(ctx context.Context, ev Event) error {
 		"text":       text,
 		"time":       now,
 	})
+	if err := e.bridge.forwardIncomingToAdmin(ctx, dialogID, userIDFor(ev), text); err != nil {
+		e.logf("admin test incoming copy failed for dialog %s: %v", dialogID, err)
+	}
 
 	// Extracted context: only real decoded event fields, plus the local
 	// answered-history window. History is displayed for the admin and is NOT
 	// transferred to POST /chat until the context-transfer option is chosen.
-	eventCtx := extractRequestContext(ev, e.masker)
+	eventCtx := extractRequestContextFor(ev, e.masker, e.bridge.dialogChannel(dialogID))
 	historyCtx := e.history.AnsweredContext(dialogID, 20)
 	e.emitStep(dialogID, "context", "extracted request context from event payload (listing/ad fields are not invented)", map[string]any{
 		"event_context":            eventCtx,
@@ -782,6 +791,54 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 		return
 	}
 	part := &d.Parts[partIdx]
+	channel := e.bridge.dialogChannel(dialogID)
+	if _, policyBlocked := enforceChannelPolicy(channel, part.Text); policyBlocked {
+		// Final fail-closed guard: even an explicit SendNow or an admin edit
+		// must not put a non-avito.ru link into an Avito dialog.
+		part.Status = PartFailed
+		part.Error = "ссылка на сторонний ресурс запрещена в чате Авито"
+		part.AutoBlocked = true
+		found := false
+		for _, v := range part.Violations {
+			if v.RuleID == "avito-link-policy" {
+				found = true
+				break
+			}
+		}
+		if !found {
+			part.Violations = append(part.Violations, rules.Violation{
+				RuleID: "avito-link-policy", Severity: rules.BotSeverityHard, Type: "channel_policy",
+				Explanation: "В чате Авито разрешены только ссылки на avito.ru",
+				Detail:      "в тексте найдена ссылка на сторонний ресурс или домен",
+			})
+		}
+		sess.State = StateHeld
+		sess.Held = true
+		sess.HoldReason = BlockRules
+		sess.NextSendAt = time.Time{}
+		sess.SendNow = false
+		sess.LastError = part.Error
+		draftID := d.ID
+		partIDCopy := part.ID
+		partIndexCopy := part.Index
+		partSourceCopy := part.Source
+		textCopy := part.Text
+		dialogUserID := sess.UserID
+		e.saveLocked(sess)
+		e.emitStep(dialogID, "send_blocked", fmt.Sprintf("part %d not sent: channel policy forbids non-Avito links in dialog %s", partIndexCopy, dialogID), map[string]any{
+			"draft_id": draftID, "part_id": partIDCopy, "index": partIndexCopy, "channel": channel, "rule": "avito-link-policy",
+		})
+		e.mu.Unlock()
+		e.alertAdmin(ctx, AdminAlert{
+			Kind: "hard_blocked", DialogID: dialogID, Channel: channel, UserID: dialogUserID,
+			Source: partSourceCopy, Draft: textCopy, Violations: []rules.Violation{{
+				RuleID: "avito-link-policy", Severity: rules.BotSeverityHard, Type: "channel_policy",
+				Explanation: "В чате Авито разрешены только ссылки на avito.ru",
+				Detail:      "в тексте найдена ссылка на сторонний ресурс или домен",
+			}},
+		})
+		return
+	}
 	part.Status = PartSending
 	part.Error = ""
 	sess.sendingPartID = part.ID
@@ -789,17 +846,39 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 	token := sess.sendingToken
 	partID := part.ID
 	text := part.Text
+	photos := append([]string(nil), part.Photos...)
+	draftID := d.ID
+	partIndex := part.Index
 	// Hold cancels this context, aborting the in-flight API call.
 	sendCtx, partCancel := context.WithCancel(e.rootCtx)
 	sess.sendCancel = partCancel
 	_ = token
 	e.saveLocked(sess)
-	e.emitStep(dialogID, "send_part", fmt.Sprintf("sending part %d/%d (draft %s)", part.Index, len(d.Parts), d.ID), map[string]any{
-		"draft_id": d.ID, "part_id": partID, "index": part.Index, "text": text,
+	e.emitStep(dialogID, "send_part", fmt.Sprintf("sending part %d/%d (draft %s)", partIndex, len(d.Parts), draftID), map[string]any{
+		"draft_id": draftID, "part_id": partID, "index": partIndex, "text": text, "photos": len(photos),
 	})
 	e.mu.Unlock()
 
-	sendErr := e.bridge.send(sendCtx, dialogID, text)
+	sendErr := error(nil)
+	hasText := strings.TrimSpace(text) != ""
+	if hasText {
+		sendErr = e.bridge.send(sendCtx, dialogID, text)
+	}
+	photoSent, photoFailed := 0, 0
+	if sendErr == nil && len(photos) > 0 {
+		e.emitStep(dialogID, "send_photos", fmt.Sprintf("uploading %d photo(s) for part %d", len(photos), partIndex), map[string]any{
+			"draft_id": draftID, "part_id": partID, "index": partIndex, "photos": len(photos),
+		})
+		photoSent, photoFailed = e.bridge.sendPhotos(sendCtx, dialogID, photos)
+		e.emitStep(dialogID, "sent_photos", fmt.Sprintf("part %d photos uploaded: %d, failed/skipped: %d", partIndex, photoSent, photoFailed), map[string]any{
+			"draft_id": draftID, "part_id": partID, "index": partIndex, "photos_sent": photoSent, "photos_failed": photoFailed,
+		})
+	}
+	// A photo-only batch part carries no text; if a hold interrupts its upload
+	// it is cancelled (resume will retry only the photos not in the journal).
+	// A text part is reconciled as sent once its text was delivered, while the
+	// interrupted photos are simply not retried on resume.
+	photoBatchInterrupted := !hasText && sendCtx.Err() != nil
 
 	e.mu.Lock()
 	sess = e.dialogs[dialogID]
@@ -822,30 +901,32 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 		return
 	}
 	sess.sendingPartID = ""
-	if sendErr == nil {
+	if sendErr == nil && !photoBatchInterrupted {
 		doneAt := e.clock.Now()
 		partNow.Status = PartSent
 		partNow.SentAt = &doneAt
 		partNow.Error = ""
-		role := historyRoleBot
-		if partNow.EditedByAdmin {
-			role = historyRoleAdmin
-		}
 		covers := e.answeredCoversLocked(sess, d)
-		replyEntry := HistoryEntry{
-			ID:      fmt.Sprintf("%s-%s", d.ID, partNow.ID),
-			Role:    role,
-			Text:    text,
-			Time:    doneAt,
-			Status:  historyStatusAnswered,
-			DraftID: d.ID,
-			PartID:  partNow.ID,
-		}
-		if err := e.history.AddReply(dialogID, replyEntry, covers); err != nil {
-			e.logf("save reply history for dialog %s failed: %v", dialogID, err)
+		if hasText {
+			role := historyRoleBot
+			if partNow.EditedByAdmin {
+				role = historyRoleAdmin
+			}
+			replyEntry := HistoryEntry{
+				ID:      fmt.Sprintf("%s-%s", d.ID, partNow.ID),
+				Role:    role,
+				Text:    text,
+				Time:    doneAt,
+				Status:  historyStatusAnswered,
+				DraftID: d.ID,
+				PartID:  partNow.ID,
+			}
+			if err := e.history.AddReply(dialogID, replyEntry, covers); err != nil {
+				e.logf("save reply history for dialog %s failed: %v", dialogID, err)
+			}
 		}
 		e.removeAnsweredPendingLocked(sess, d.Hint)
-		if e.bridge.Learn != nil {
+		if hasText && e.bridge.Learn != nil {
 			e.bridge.Learn.Record(Turn{
 				Time: doneAt, UserID: sess.UserID, DialogID: dialogID,
 				Text: partNow.Question, Reply: partNow.Text, Source: partNow.Source, Terms: partNow.Terms,
@@ -853,6 +934,7 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 		}
 		e.emitStep(dialogID, "sent", fmt.Sprintf("part %d sent (%d/%d)", partNow.Index, countSent(d), len(d.Parts)), map[string]any{
 			"draft_id": d.ID, "part_id": partNow.ID, "status": partNow.Status, "text": text, "covers": covers,
+			"photos_expected": len(photos), "photos_sent": photoSent, "photos_failed": photoFailed,
 		})
 		if hasPartsWithStatus(d, PartPending, PartFailed) {
 			if sess.State == StateSending {
@@ -871,9 +953,13 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 			if partNow.Status == PartSending {
 				partNow.Status = PartCancelled
 			}
+			cancelErr := sendErr
+			if cancelErr == nil {
+				cancelErr = context.Canceled
+			}
 			e.saveLocked(sess)
-			e.emitStep(dialogID, "send_cancelled", fmt.Sprintf("send of part %d cancelled: %v", partNow.Index, sendErr), map[string]any{
-				"draft_id": d.ID, "part_id": partNow.ID, "error": sendErr.Error(),
+			e.emitStep(dialogID, "send_cancelled", fmt.Sprintf("send of part %d cancelled: %v", partNow.Index, cancelErr), map[string]any{
+				"draft_id": d.ID, "part_id": partNow.ID, "error": cancelErr.Error(),
 			})
 		} else {
 			partNow.Status = PartFailed
@@ -889,7 +975,7 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 				"draft_id": d.ID, "part_id": partNow.ID, "error": sendErr.Error(),
 			})
 			e.alertAdmin(ctx, AdminAlert{
-				Kind: "send_failed", DialogID: dialogID, Channel: channelBitrix,
+				Kind: "send_failed", DialogID: dialogID, Channel: channel,
 				UserID: sess.UserID, Source: partNow.Source, Draft: text, Err: sendErr.Error(),
 			})
 		}
@@ -1030,8 +1116,11 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		fail(errors.New("no question text to draft"))
 		return
 	}
-	profile := e.bridge.Rules.For(dialogID, channelBitrix)
+	channel := e.bridge.dialogChannel(dialogID)
+	profile := e.bridge.Rules.For(dialogID, channel)
 	parts := make([]DraftPart, 0, len(units))
+	needsAdmin := false
+	adminReason := ""
 	for i, unit := range units {
 		if ctx.Err() != nil {
 			return
@@ -1043,9 +1132,10 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 			Covers:   append([]string(nil), unit.Covers...),
 		}
 		e.emitStep(dialogID, "draft_question", fmt.Sprintf("POST /chat for question part %d/%d: %s", i+1, len(units), unit.Text), map[string]any{
-			"generation": gen, "index": i + 1, "question": unit.Text, "covers": unit.Covers,
+			"generation": gen, "index": i + 1, "question": unit.Text, "covers": unit.Covers, "channel": channel,
 		})
-		reply, source, terms, err := e.bridge.answerWithHint(ctx, e.bridge.DB, userID, dialogID, channelBitrix, profile, unit.Text, hint)
+		ans, err := e.bridge.answerWithHint(ctx, e.bridge.DB, userID, dialogID, channel, profile, unit.Text, hint)
+		reply, source, terms := ans.Text, ans.Source, ans.Terms
 		if err != nil {
 			if ctx.Err() != nil {
 				return
@@ -1066,6 +1156,18 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		part.Text = reply
 		part.Source = source
 		part.Terms = termNames(terms)
+		part.Photos = append([]string(nil), ans.Photos...)
+		if ans.NeedsAdmin {
+			// The answer must be handed to an administrator (for example, a
+			// Bazon photo request whose product card could not be identified).
+			// No photos are sent or guessed and auto-send stays blocked.
+			needsAdmin = true
+			if strings.TrimSpace(ans.AdminReason) != "" {
+				adminReason = ans.AdminReason
+			}
+			part.Photos = nil
+			part.AutoBlocked = true
+		}
 		if e.bridge.Learn != nil {
 			e.bridge.Learn.RecordCandidates(userID, unit.Text, terms)
 		}
@@ -1073,30 +1175,68 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		if ctx.Err() != nil {
 			return
 		}
+		// Split photos into batches. The first batch stays on the text part;
+		// every additional batch becomes its own visible draft part, so the
+		// engine sends it as a separate message after SEND_GAP_S and an admin
+		// hold cancels the remaining batches like any other part.
+		batches := e.photoBatches(part.Photos, part.AutoBlocked)
+		if len(batches) == 0 {
+			parts = append(parts, part)
+			continue
+		}
+		part.Photos = append([]string(nil), batches[0]...)
 		parts = append(parts, part)
+		for _, batch := range batches[1:] {
+			parts = append(parts, DraftPart{
+				Question: unit.Text,
+				Text:     "",
+				Source:   part.Source,
+				Terms:    append([]string(nil), part.Terms...),
+				Photos:   append([]string(nil), batch...),
+				Status:   PartPending,
+				Covers:   append([]string(nil), unit.Covers...),
+			})
+		}
 	}
 	if len(parts) == 0 {
 		fail(errors.New("chatbot returned no draft text"))
 		return
 	}
 	for i := range parts {
+		parts[i].Index = i + 1
 		parts[i].ID = fmt.Sprintf("p%d-%d", gen, partialIndex(i+1))
 	}
 	draft.Parts = parts
 	draft.Violations = collectDraftViolations(parts)
-	if reason := draftBlockReason(parts, len(parts) > e.cfg.MaxParts); reason != "" {
+	textParts := draftTextPartCount(parts)
+	if reason := draftBlockReason(parts, textParts > e.cfg.MaxParts); reason != "" {
 		draft.AutoSendBlocked = true
 		draft.BlockReason = reason
 	}
-	if len(parts) > e.cfg.MaxParts {
+	if needsAdmin {
+		draft.AutoSendBlocked = true
+		if draft.BlockReason != BlockTooManyParts {
+			draft.BlockReason = BlockNeedsAdmin
+		}
+	}
+	if textParts > e.cfg.MaxParts {
 		draft.BlockReason = BlockTooManyParts
 		draft.AutoSendBlocked = true
-		e.emitStep(dialogID, "rules_check", fmt.Sprintf("draft has %d parts, maximum is %d: auto-send blocked, draft sent to admin", len(parts), e.cfg.MaxParts), map[string]any{
-			"draft_id": draftID, "parts": len(parts), "max_parts": e.cfg.MaxParts, "blocked": true,
+		e.emitStep(dialogID, "rules_check", fmt.Sprintf("draft has %d parts, maximum is %d: auto-send blocked, draft sent to admin", textParts, e.cfg.MaxParts), map[string]any{
+			"draft_id": draftID, "parts": textParts, "max_parts": e.cfg.MaxParts, "blocked": true,
 		})
 		e.alertAdmin(ctx, AdminAlert{
-			Kind: "too_many_parts", DialogID: dialogID, Channel: channelBitrix,
+			Kind: "too_many_parts", DialogID: dialogID, Channel: channel,
 			UserID: userID, Source: "draft", Draft: draftPlainText(draft),
+		})
+	}
+	if needsAdmin {
+		e.emitStep(dialogID, "needs_admin", "draft handed to administrator instead of auto-send: "+adminReason, map[string]any{
+			"draft_id": draftID, "reason": adminReason, "blocked": true,
+		})
+		e.alertAdmin(ctx, AdminAlert{
+			Kind: "needs_admin", DialogID: dialogID, Channel: channel,
+			UserID: userID, Source: "bazon", Draft: draftPlainText(draft), Err: adminReason,
 		})
 	}
 	if ctx.Err() != nil {
@@ -1107,13 +1247,48 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 
 func partialIndex(i int) int { return i }
 
+// draftTextPartCount counts the logical message parts (parts with text); the
+// extra photo-only batch parts do not count towards MaxParts.
+func draftTextPartCount(parts []DraftPart) int {
+	n := 0
+	for _, p := range parts {
+		if strings.TrimSpace(p.Text) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// photoBatches splits a part's photo URLs into batches of the configured
+// PHOTO_BATCH_SIZE. Blocked/handed-to-admin parts never get photo batches.
+func (e *Engine) photoBatches(photos []string, blocked bool) [][]string {
+	if blocked || len(photos) == 0 {
+		return nil
+	}
+	size := e.cfg.PhotoBatchSize
+	if size < 1 || size > 10 {
+		size = 9
+	}
+	out := make([][]string, 0, (len(photos)+size-1)/size)
+	for start := 0; start < len(photos); start += size {
+		end := start + size
+		if end > len(photos) {
+			end = len(photos)
+		}
+		out = append(out, append([]string(nil), photos[start:end]...))
+	}
+	return out
+}
+
 func draftPlainText(d *Draft) string {
 	if d == nil {
 		return ""
 	}
 	parts := make([]string, 0, len(d.Parts))
 	for _, p := range d.Parts {
-		parts = append(parts, p.Text)
+		if strings.TrimSpace(p.Text) != "" {
+			parts = append(parts, p.Text)
+		}
 	}
 	return strings.Join(parts, "\n\n")
 }
@@ -1156,8 +1331,9 @@ func draftBlockReason(parts []DraftPart, tooMany bool) string {
 // regeneration attempt through the same chatbot. Violations always remain on
 // the part for the admin panel and block auto-send.
 func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, profile rules.Profile, part *DraftPart, hint string) {
+	channel := e.bridge.dialogChannel(dialogID)
 	d := draftForRules{
-		userID: userID, dialogID: dialogID, channel: channelBitrix,
+		userID: userID, dialogID: dialogID, channel: channel,
 		question: part.Question, draft: part.Text, source: part.Source, profile: profile,
 	}
 	violations, err := e.bridge.checkDraft(d)
@@ -1166,12 +1342,15 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 			RuleID: "rule-check-error", Severity: rules.BotSeverityHard, Type: "rule_error",
 			Explanation: "Проверка правил не выполнена, автоотправка заблокирована", Detail: e.masker.Mask(err.Error()),
 		}
+		// Photos belong to the original generated card/reply; a blocked or
+		// regenerated part must never carry stale photos into a later SendNow.
+		part.Photos = nil
 		part.Violations = []rules.Violation{v}
 		part.AutoBlocked = true
 		e.emitStep(dialogID, "rules_check", fmt.Sprintf("part %d rule check error: %s", part.Index, err.Error()), map[string]any{
 			"index": part.Index, "question": part.Question, "violations": part.Violations, "blocked": true,
 		})
-		e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channelBitrix, UserID: userID, Source: part.Source, Err: err.Error()})
+		e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID, Source: part.Source, Err: err.Error()})
 		return
 	}
 	hard, _ := splitViolations(violations)
@@ -1181,8 +1360,12 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 		if regenErr == nil && strings.TrimSpace(regen) != "" {
 			d.draft = strings.TrimSpace(regen)
 			part.Text = d.draft
+			// A regenerated reply is new text, not the Bazon card answer; the
+			// photos belonged to the replaced draft and must not be attached.
+			part.Photos = nil
 			recheck, recheckErr := e.bridge.checkDraft(d)
 			if recheckErr != nil {
+				part.Photos = nil
 				part.Violations = append(violations, rules.Violation{
 					RuleID: "rule-check-error", Severity: rules.BotSeverityHard, Type: "rule_error",
 					Explanation: "Повторная проверка правил не выполнена", Detail: e.masker.Mask(recheckErr.Error()),
@@ -1191,7 +1374,7 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 				e.emitStep(dialogID, "rules_check", fmt.Sprintf("part %d regeneration rule check error", part.Index), map[string]any{
 					"index": part.Index, "question": part.Question, "violations": part.Violations, "blocked": true,
 				})
-				e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channelBitrix, UserID: userID, Source: part.Source, Err: recheckErr.Error()})
+				e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID, Source: part.Source, Err: recheckErr.Error()})
 				return
 			}
 			violations = recheck
@@ -1203,16 +1386,18 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 	}
 	part.Violations = violations
 	hardNow, reviewNow := splitViolations(violations)
-	if len(hardNow) > 0 {
+	if len(hardNow) > 0 || len(reviewNow) > 0 {
 		part.AutoBlocked = true
+		part.Photos = nil
+	}
+	if len(hardNow) > 0 {
 		e.alertAdmin(ctx, AdminAlert{
-			Kind: "hard_blocked", DialogID: dialogID, Channel: channelBitrix,
+			Kind: "hard_blocked", DialogID: dialogID, Channel: channel,
 			UserID: userID, Source: part.Source, Draft: part.Text, Violations: violations,
 		})
 	} else if len(reviewNow) > 0 {
-		part.AutoBlocked = true
 		e.alertAdmin(ctx, AdminAlert{
-			Kind: "review_required", DialogID: dialogID, Channel: channelBitrix,
+			Kind: "review_required", DialogID: dialogID, Channel: channel,
 			UserID: userID, Source: part.Source, Draft: part.Text, Violations: reviewNow,
 		})
 	}
@@ -1605,18 +1790,29 @@ func (e *Engine) EditPart(ctx context.Context, dialogID, partID, text string) er
 		sess.Draft.Interrupted = true
 	}
 	draftSnapshot := *sess.Draft
-	profile := e.bridge.Rules.For(dialogID, channelBitrix)
+	channel := e.bridge.dialogChannel(dialogID)
+	profile := e.bridge.Rules.For(dialogID, channel)
 	userID := sess.UserID
 	source := part.Source
 	question := part.Question
 	e.saveLocked(sess)
 	e.mu.Unlock()
 
-	// Rules are checked on the edited draft too.
+	// Rules are checked on the edited draft too. The Avito link policy is a
+	// hard rule on every Avito-channel draft, including admin edits.
 	violations, err := e.bridge.checkDraft(draftForRules{
-		userID: userID, dialogID: dialogID, channel: channelBitrix,
+		userID: userID, dialogID: dialogID, channel: channel,
 		question: question, draft: text, source: source, profile: profile,
 	})
+	if err == nil {
+		if _, blocked := enforceChannelPolicy(channel, text); blocked {
+			violations = append(violations, rules.Violation{
+				RuleID: "avito-link-policy", Severity: rules.BotSeverityHard, Type: "channel_policy",
+				Explanation: "В чате Авито разрешены только ссылки на avito.ru",
+				Detail:      "в тексте найдена ссылка на сторонний ресурс или домен",
+			})
+		}
+	}
 	e.mu.Lock()
 	sess = e.dialogs[dialogID]
 	if sess != nil && sess.Draft != nil && sess.Draft.ID == draftSnapshot.ID {
@@ -1922,6 +2118,7 @@ type PartView struct {
 	Text          string            `json:"text"`
 	Source        string            `json:"source,omitempty"`
 	Terms         []string          `json:"terms,omitempty"`
+	Photos        []string          `json:"photos,omitempty"`
 	Status        string            `json:"status"`
 	SentAt        *time.Time        `json:"sent_at,omitempty"`
 	Error         string            `json:"error,omitempty"`
@@ -2026,6 +2223,7 @@ func (e *Engine) viewLocked(sess *DialogSession, now time.Time) DialogView {
 			pv := PartView{
 				ID: p.ID, Index: p.Index, Question: e.masker.Mask(p.Question),
 				DisplayText: e.masker.Mask(p.Text), Text: p.Text, Source: p.Source, Terms: p.Terms,
+				Photos: append([]string(nil), p.Photos...),
 				Status: p.Status, SentAt: p.SentAt, Error: p.Error, Violations: p.Violations,
 				AutoBlocked: p.AutoBlocked, EditedByAdmin: p.EditedByAdmin, Covers: p.Covers,
 			}

@@ -7,6 +7,7 @@ endif
 
 STUDIO := uv run --project studio
 BUILD := build
+BUNDLE_CONFIG ?= studio.avito.yaml
 BOT_SRC := ./cmd/bot
 MOCK_SRC := ./cmd/mockllm
 ifeq ($(OS),Windows_NT)
@@ -31,7 +32,7 @@ build:
 	cd bot && go build -trimpath -ldflags "-s -w" -o ../$(BUILD)/mockllm$(BIN_EXT) $(MOCK_SRC)
 
 bundle:
-	$(STUDIO) studio build --config studio.example.yaml --out $(BUILD)/bundle.reab
+	$(STUDIO) studio build --config $(BUNDLE_CONFIG) --out $(BUILD)/bundle.reab
 
 test: test-studio test-fixture test-bot
 

@@ -9,9 +9,15 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
 	"time"
 )
+
+// defaultTimeout leaves enough room for reasoning models that think before
+// producing the first visible token.
+const defaultTimeout = 120 * time.Second
 
 var retriableStatus = map[int]bool{
 	408: true, 409: true, 429: true,
@@ -27,26 +33,46 @@ type HTTPClient struct {
 	MaxRetries  int
 	BackoffBase time.Duration
 	HTTP        *http.Client
+	// ReasoningEffort, when non-empty, is sent as reasoning_effort. Empty
+	// values fall back to the LLM_REASONING_EFFORT environment variable.
+	ReasoningEffort string
+	// MaxTokens, when positive, overrides the request token budget. Zero
+	// falls back to LLM_MAX_TOKENS and then to Request.MaxTokens.
+	MaxTokens int
 }
 
 // NewHTTP builds a client. baseURL is expected to include the API prefix, e.g.
 // http://127.0.0.1:8099/v1.
 func NewHTTP(baseURL, apiKey, model string, timeout time.Duration, maxRetries int) *HTTPClient {
 	if timeout <= 0 {
-		timeout = 20 * time.Second
+		timeout = defaultTimeout
 	}
 	if maxRetries < 0 {
 		maxRetries = 0
 	}
 	return &HTTPClient{
-		BaseURL:     strings.TrimSpace(baseURL),
-		APIKey:      apiKey,
-		Model:       model,
-		Timeout:     timeout,
-		MaxRetries:  maxRetries,
-		BackoffBase: 150 * time.Millisecond,
-		HTTP:        &http.Client{},
+		BaseURL:         strings.TrimSpace(baseURL),
+		APIKey:          apiKey,
+		Model:           model,
+		Timeout:         timeout,
+		MaxRetries:      maxRetries,
+		BackoffBase:     150 * time.Millisecond,
+		HTTP:            &http.Client{},
+		ReasoningEffort: strings.TrimSpace(os.Getenv("LLM_REASONING_EFFORT")),
+		MaxTokens:       envPositiveInt("LLM_MAX_TOKENS"),
 	}
+}
+
+func envPositiveInt(key string) int {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return 0
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 {
+		return 0
+	}
+	return n
 }
 
 // Chat implements Client.
@@ -75,7 +101,11 @@ func (c *HTTPClient) Chat(ctx context.Context, req Request) (Response, error) {
 }
 
 func (c *HTTPClient) once(ctx context.Context, req Request) (Response, error) {
-	attemptCtx, cancel := context.WithTimeout(ctx, c.Timeout)
+	timeout := c.Timeout
+	if timeout <= 0 {
+		timeout = defaultTimeout
+	}
+	attemptCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	payload := map[string]any{
@@ -86,8 +116,21 @@ func (c *HTTPClient) once(ctx context.Context, req Request) (Response, error) {
 	if req.Temperature > 0 {
 		payload["temperature"] = req.Temperature
 	}
-	if req.MaxTokens > 0 {
-		payload["max_tokens"] = req.MaxTokens
+	maxTokens := req.MaxTokens
+	if c.MaxTokens > 0 {
+		maxTokens = c.MaxTokens
+	} else if envMax := envPositiveInt("LLM_MAX_TOKENS"); envMax > 0 {
+		maxTokens = envMax
+	}
+	if maxTokens > 0 {
+		payload["max_tokens"] = maxTokens
+	}
+	reasoning := strings.TrimSpace(c.ReasoningEffort)
+	if reasoning == "" {
+		reasoning = strings.TrimSpace(os.Getenv("LLM_REASONING_EFFORT"))
+	}
+	if reasoning != "" {
+		payload["reasoning_effort"] = reasoning
 	}
 	if req.Stream {
 		payload["stream_options"] = map[string]any{"include_usage": true}

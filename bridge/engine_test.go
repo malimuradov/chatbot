@@ -112,13 +112,14 @@ type engineHarness struct {
 }
 
 type harnessOpts struct {
-	delay    time.Duration
-	gap      time.Duration
-	maxParts int
-	botRules *rules.BotSet
-	chatFn   func(ctx context.Context, userID, text string) (ChatReply, error)
-	dbCtx    DBContextProvider
-	eventDbg bool
+	delay      time.Duration
+	gap        time.Duration
+	maxParts   int
+	photoBatch int
+	botRules   *rules.BotSet
+	chatFn     func(ctx context.Context, userID, text string) (ChatReply, error)
+	dbCtx      DBContextProvider
+	eventDbg   bool
 }
 
 func newEngineHarness(t *testing.T, opts harnessOpts) *engineHarness {
@@ -144,7 +145,8 @@ func newEngineHarness(t *testing.T, opts harnessOpts) *engineHarness {
 	h := NewHub(NewMasker("super-secret-token-value"), logger, 100)
 	e, err := NewEngine(EngineConfig{
 		DefaultDelay: opts.delay, SendGap: opts.gap, MaxParts: opts.maxParts,
-		DataDir: dir, TickInterval: 5 * time.Millisecond, EventDebug: opts.eventDbg,
+		PhotoBatchSize: opts.photoBatch,
+		DataDir:        dir, TickInterval: 5 * time.Millisecond, EventDebug: opts.eventDbg,
 	}, EngineDeps{Bridge: bridge, DBContext: opts.dbCtx, Hub: h, Clock: clock, Log: logger, Masker: h.Masker})
 	if err != nil {
 		t.Fatalf("NewEngine: %v", err)
@@ -237,6 +239,21 @@ func TestSplitCombinedQuestions(t *testing.T) {
 	})
 	if len(units) != 2 || units[0].Covers[0] != "a" || units[1].Covers[0] != "b" {
 		t.Fatalf("two messages with question marks: %+v", units)
+	}
+
+	// Runs of question/exclamation marks are part of the same question and
+	// never produce punctuation-only "?" parts.
+	units = splitCombinedQuestions([]PendingMessage{{ID: "m", Text: "На поло 5 ( 2018 ) подойдёт???"}})
+	if len(units) != 1 || units[0].Text != "На поло 5 ( 2018 ) подойдёт???" {
+		t.Fatalf("question-mark run: %+v, want one unit", units)
+	}
+	units = splitCombinedQuestions([]PendingMessage{{ID: "m", Text: "Что?? Правда?!"}})
+	if len(units) != 2 || units[0].Text != "Что??" || units[1].Text != "Правда?!" {
+		t.Fatalf("multiple punctuation: %+v, want two units", units)
+	}
+	units = splitCombinedQuestions([]PendingMessage{{ID: "m", Text: "??\n- ?"}})
+	if len(units) != 0 {
+		t.Fatalf("punctuation-only batch: %+v, want no units", units)
 	}
 }
 

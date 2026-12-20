@@ -18,7 +18,6 @@ import (
 
 const (
 	chatbotAddr = "127.0.0.1:18080"
-	catalogAddr = "127.0.0.1:18090"
 
 	maxLogLines = 600
 	defaultWait = 25 * time.Second
@@ -148,6 +147,9 @@ type serviceDef struct {
 	WorkDir     string
 	Command     []string
 	Env         map[string]string
+	// EnvFile is read from disk every time the service starts, so edits to
+	// local .env files take effect on the next restart.
+	EnvFile string
 }
 
 type service struct {
@@ -191,10 +193,8 @@ type ServiceStatus struct {
 type ConfigStatus struct {
 	Root          string `json:"root"`
 	ChatbotBinary bool   `json:"chatbot_binary"`
-	CatalogBinary bool   `json:"catalog_binary"`
 	BridgeBinary  bool   `json:"bridge_binary"`
 	Bundle        bool   `json:"bundle"`
-	CatalogCSV    bool   `json:"catalog_csv"`
 	BridgeEnv     bool   `json:"bridge_env"`
 	VibeAPIKey    bool   `json:"vibe_api_key"`
 	BazonEnabled  bool   `json:"bazon_enabled"`
@@ -245,48 +245,31 @@ func newManager(root string) (*Manager, error) {
 		return filepath.Join(append(append([]string{root}, parts[:len(parts)-1]...), parts[len(parts)-1])...)
 	}
 
+	botEnv := map[string]string{
+		"BOT_HTTP_ADDR":           chatbotAddr,
+		"BOT_BUNDLE_PATH":         dir("build", "bundle.reab"),
+		"BOT_RATE_LIMIT_ENABLED":  "false",
+		"TELEGRAM_BOT_TOKEN":      "",
+		"TELEGRAM_WEBHOOK_SECRET": "",
+		"WHATSAPP_ACCESS_TOKEN":   "",
+		"WHATSAPP_APP_SECRET":     "",
+		"WHATSAPP_VERIFY_TOKEN":   "",
+		"MAX_BOT_TOKEN":           "",
+	}
+
 	defs := []serviceDef{
 		{
 			Name:        "chatbot",
 			Title:       "Chatbot",
-			Description: "Локальный рантайм ответов (/chat). В панели запускается с mock-провайдером, поэтому работает без внешнего API.",
+			Description: "Локальный рантайм ответов (/chat). Настройки LLM и embeddings читает из chatbot/.env.",
 			Address:     chatbotAddr,
 			HealthURL:   "http://" + chatbotAddr + "/healthz",
 			Port:        18080,
 			Image:       "chatbot.exe",
 			WorkDir:     root,
 			Command:     []string{exe("build", "chatbot.exe"), "-config", "bot.yaml"},
-			Env: map[string]string{
-				"BOT_LLM_PROVIDER":        "mock",
-				"BOT_EMBEDDINGS_PROVIDER": "mock",
-				"BOT_HTTP_ADDR":           chatbotAddr,
-				"BOT_BUNDLE_PATH":         dir("build", "bundle.reab"),
-				"BOT_RATE_LIMIT_ENABLED":  "false",
-				// Do not let channel tokens from the shell turn the local bot into
-				// a Telegram/WhatsApp/Max client.
-				"TELEGRAM_BOT_TOKEN":      "",
-				"TELEGRAM_WEBHOOK_SECRET": "",
-				"WHATSAPP_ACCESS_TOKEN":   "",
-				"WHATSAPP_APP_SECRET":     "",
-				"WHATSAPP_VERIFY_TOKEN":   "",
-				"MAX_BOT_TOKEN":           "",
-			},
-		},
-		{
-			Name:        "catalog",
-			Title:       "Каталог запчастей",
-			Description: "Локальный read-only сервис каталога (/v1/lookup), загружает CSV в память.",
-			Address:     catalogAddr,
-			HealthURL:   "http://" + catalogAddr + "/healthz",
-			Port:        18090,
-			Image:       "catalog.exe",
-			WorkDir:     dir("catalog"),
-			Command:     []string{exe("catalog", "catalog.exe")},
-			Env: map[string]string{
-				"CATALOG_ADDR": catalogAddr,
-				"CATALOG_CSV":  dir("catalog_14-12-26_12-19.csv"),
-				"CATALOG_DICT": dir("catalog", "data", "colloquial.json"),
-			},
+			Env:         botEnv,
+			EnvFile:     filepath.Join(root, ".env"),
 		},
 		{
 			Name:        "bridge",
@@ -434,7 +417,18 @@ func (m *Manager) startOne(s *service) error {
 	}
 	cmd := exec.Command(s.def.Command[0], s.def.Command[1:]...)
 	cmd.Dir = s.def.WorkDir
-	cmd.Env = mergeEnv(os.Environ(), s.def.Env)
+	env := map[string]string{}
+	if s.def.EnvFile != "" {
+		for k, v := range readEnvFile(s.def.EnvFile) {
+			env[k] = v
+		}
+	}
+	// Explicit service overrides win over the .env file. They also keep channel
+	// tokens out of the local chatbot even if .env contains them.
+	for k, v := range s.def.Env {
+		env[k] = v
+	}
+	cmd.Env = mergeEnv(os.Environ(), env)
 	hideWindow(cmd)
 	cmd.Stdout = sink
 	cmd.Stderr = sink
@@ -708,10 +702,8 @@ func (m *Manager) configStatus() ConfigStatus {
 	cfg := ConfigStatus{
 		Root:          m.root,
 		ChatbotBinary: exists("build", "chatbot.exe"),
-		CatalogBinary: exists("catalog", "catalog.exe"),
 		BridgeBinary:  exists("bridge", "bridge.exe"),
 		Bundle:        exists("build", "bundle.reab"),
-		CatalogCSV:    exists("catalog_14-12-26_12-19.csv"),
 		BridgeRules:   exists("bridge", "rules", "rules.json"),
 		BridgeEnv:     exists("bridge", ".env"),
 		BazonMode:     "readonly",

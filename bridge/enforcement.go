@@ -248,11 +248,15 @@ func (b *Bridge) regenerateDraft(ctx context.Context, d draftForRules, violation
 	sb.WriteString(d.draft)
 	sb.WriteString("\n\nВерни только исправленный ответ.")
 	sent := d.profile.ComposeChatText(sb.String(), "")
-	reply, err := b.Chat.Chat(ctx, d.userID, sent)
+	reply, err := b.chat(ctx, d.userID, d.channel, sent)
 	if err != nil {
 		return "", err
 	}
-	return reviewChatReply(d.profile, d.question, reply), nil
+	out := reviewChatReply(d.profile, d.question, reply)
+	if safe, blocked := enforceChannelPolicy(d.channel, out); blocked {
+		return safe, nil
+	}
+	return out, nil
 }
 
 func (b *Bridge) alertAdmin(ctx context.Context, alert AdminAlert) {

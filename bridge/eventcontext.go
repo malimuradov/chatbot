@@ -11,6 +11,12 @@ import (
 // invent ad/listing, article or link fields: those names must come from an
 // observed payload before any code reads them.
 func extractRequestContext(ev Event, masker *Masker) map[string]any {
+	return extractRequestContextFor(ev, masker, channelBitrix)
+}
+
+// extractRequestContextFor is extractRequestContext with the locally routed
+// channel (bitrix or avito). The channel is configuration, not a payload field.
+func extractRequestContextFor(ev Event, masker *Masker, channel string) map[string]any {
 	d := ev.Data
 	text := d.Message.Text
 	if masker != nil {
@@ -36,7 +42,7 @@ func extractRequestContext(ev Event, masker *Masker) map[string]any {
 		"user_id":         d.User.ID,
 		"user_name":       d.User.Name,
 		"language":        d.Language,
-		"channel":         channelBitrix,
+		"channel":         channel,
 	}
 	if keys := rawDataKeys(ev.RawData); len(keys) > 0 {
 		ctx["raw_data_keys"] = keys
@@ -44,12 +50,17 @@ func extractRequestContext(ev Event, masker *Masker) map[string]any {
 	return ctx
 }
 
-// normalizedEventForLog builds the EVENT_DEBUG line. It contains normalized
-// known fields, masked text, and key paths of every unknown/raw payload field,
-// which is enough to discover whether a real event carries listing/ad/article/
-// link context without logging raw PII values.
+// normalizedEventForLog builds the EVENT_DEBUG line for the default channel.
 func normalizedEventForLog(ev Event, masker *Masker) map[string]any {
-	out := extractRequestContext(ev, masker)
+	return normalizedEventForLogFor(ev, masker, channelBitrix)
+}
+
+// normalizedEventForLogFor builds the EVENT_DEBUG line with the locally routed
+// channel. It contains normalized known fields, masked text, and key paths of
+// every unknown/raw payload field, which is enough to discover whether a real
+// event carries listing/ad/article/link context without logging raw PII values.
+func normalizedEventForLogFor(ev Event, masker *Masker, channel string) map[string]any {
+	out := extractRequestContextFor(ev, masker, channel)
 	d := ev.Data
 	out["message_is_system"] = d.Message.IsSystem
 	out["bot_event_mode"] = d.Bot.EventMode

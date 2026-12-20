@@ -2,46 +2,77 @@
   "version": 1,
   "globalRules": [
     {
-      "id": "example-forbidden-phrases",
-      "enabled": false,
+      "id": "no-fitment-guarantees",
+      "enabled": true,
       "severity": "hard",
       "type": "forbidden_phrases",
       "phrases": [
-        "ПРИМЕР_ЗАПРЕЩЁННОЙ_ФРАЗЫ"
+        "100% подходит",
+        "абсолютно точно подходит",
+        "гарантирую 100%",
+        "гарантирую совместимость",
+        "гарантия 100%",
+        "100% оригинал",
+        "оригинал 100%",
+        "самая низкая цена",
+        "лучшая цена"
       ],
-      "explanation": "Пример выключенного правила: черновик не должен содержать запрещённые фразы. Замените значение на согласованное требование."
+      "explanation": "Нельзя обещать 100% совместимость, оригинальность или лучшую цену без подтверждённых данных."
     },
     {
-      "id": "example-required-elements",
-      "enabled": false,
-      "severity": "review",
-      "type": "required_elements",
-      "elements": [
-        "ПРИМЕР_ОБЯЗАТЕЛЬНОГО_ЭЛЕМЕНТА"
-      ],
-      "explanation": "Пример выключенного правила: черновик должен содержать обязательные элементы; при нарушении требуется подтверждение администратора."
+      "id": "answer-max-length",
+      "enabled": true,
+      "severity": "hard",
+      "type": "max_length",
+      "maxLength": 2500,
+      "explanation": "Ответ не должен превышать 2500 символов."
+    },
+    {
+      "id": "answer-language-ru",
+      "enabled": true,
+      "severity": "hard",
+      "type": "language",
+      "language": "ru",
+      "explanation": "Ответ клиенту должен быть на русском языке."
     }
   ],
   "chatRules": [
     {
-      "id": "example-chat",
+      "id": "avito-no-offplatform",
       "match": {
-        "dialogIds": [
-          "example-dialog"
-        ],
-        "channel": "bitrix",
-        "labels": [
-          "example-label"
-        ]
+        "dialogIds": [],
+        "channel": "avito"
       },
       "rules": [
         {
-          "id": "example-max-length",
-          "enabled": false,
+          "id": "avito-no-offplatform-payment-contact",
+          "enabled": true,
           "severity": "hard",
-          "type": "max_length",
-          "maxLength": 1000,
-          "explanation": "Пример выключенного правила для выбранного чата: ограничение длины черновика в символах."
+          "type": "forbidden_phrases",
+          "phrases": [
+            "переведи на карту",
+            "перевод на карту",
+            "оплата на карту",
+            "оплатите на карту",
+            "оплатить на карту",
+            "на карту сбербанка",
+            "предоплата на карту",
+            "без авито",
+            "мимо авито",
+            "напиши в whatsapp",
+            "напишите в whatsapp",
+            "пишите в whatsapp",
+            "напиши в телеграм",
+            "напишите в телеграм",
+            "пишите в телеграм",
+            "в вотсап",
+            "в ватсап",
+            "телефон для связи",
+            "позвоните по телефону",
+            "скинь на почту",
+            "на электронную почту"
+          ],
+          "explanation": "В чате Авито нельзя предлагать оплату или связь вне Авито (сторонние мессенджеры, телефон, e-mail, переводы на карту)."
         }
       ]
     }

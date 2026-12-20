@@ -1,0 +1,44 @@
+{
+  "dialog_id": "11",
+  "user_id": "11",
+  "state": "idle",
+  "draft": {
+    "id": "draft-2",
+    "created_at": "2026-12-20T18:17:21.9860131+03:00",
+    "parts": [
+      {
+        "id": "p2-1",
+        "index": 1,
+        "question": "покажи фото донора",
+        "text": "По вашему запросу (деталь: Фара левая; сторона: левая; донор: 05 BMW 3 G20 (BMW 3, 2018-2022), 12 - BMW 3 G20 M-Pack (BMW 3, 2018-2022), 15 - BMW 3 F30 доРест (BMW 3, 2011-2016), 16 - BMW 3 F30 M-Pack доРест (BMW 3, 2011-2016), 21 - BMW 6 G32 (BMW 6, 2017-2020)) свободных в наличии позиций сейчас нет. Могу проверить другую сторону, другую деталь или другого донора.",
+        "source": "bazon",
+        "status": "sent",
+        "sent_at": "2026-12-20T18:18:22.2391664+03:00",
+        "covers": [
+          "20012683"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 2,
+  "last_message_at": "2026-12-20T18:17:21.8947107+03:00",
+  "updated_at": "2026-12-20T18:18:22.283407+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

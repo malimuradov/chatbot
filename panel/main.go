@@ -37,7 +37,7 @@ func main() {
 	log.SetFlags(log.LstdFlags)
 	addr := flag.String("addr", envOr("PANEL_ADDR", "127.0.0.1:18095"), "listen address (loopback only)")
 	rootFlag := flag.String("root", envOr("PANEL_ROOT", ""), "project root (auto-detected by default)")
-	autostart := flag.Bool("autostart", envOr("PANEL_AUTOSTART", "") == "1", "start chatbot, catalog and bridge on launch")
+	autostart := flag.Bool("autostart", envOr("PANEL_AUTOSTART", "") == "1", "start chatbot and bridge on launch")
 	flag.Parse()
 
 	if err := requireLoopback(*addr); err != nil {

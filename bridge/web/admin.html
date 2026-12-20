@@ -282,6 +282,12 @@ pre { white-space:pre-wrap; word-break:break-word; background:#0e1215; padding:8
         box.appendChild(top);
         box.appendChild(el('div', 'small muted', 'Вопрос: ' + p.question));
         box.appendChild(el('div', 'text', p.display_text || ''));
+        if (p.photos && p.photos.length) {
+          box.appendChild(el('div', 'small muted', 'Фото к части: ' + p.photos.length + ' (отправляются изображениями через загрузку файлов, не ссылками)'));
+          p.photos.forEach(function (u, i) {
+            box.appendChild(el('div', 'small muted', 'Фото ' + (i + 1) + ': ' + u));
+          });
+        }
         if (p.auto_blocked) box.appendChild(el('div', 'small warn', 'автоотправка этой части заблокирована'));
         (p.violations || []).forEach(function (v) {
           box.appendChild(el('div', 'violation', '[' + v.severity + '] ' + v.ruleId + ' (' + v.type + '): ' + v.explanation + ' — ' + v.detail));

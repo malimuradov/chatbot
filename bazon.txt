@@ -1,4 +1,4 @@
-Выйти
+
 Swagger UI
 Bazon External API
  2.0 

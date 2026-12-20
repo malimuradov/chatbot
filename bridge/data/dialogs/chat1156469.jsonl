@@ -1,0 +1,5 @@
+{"id":"20012115","role":"client","text":"На поло 5 ( 2018 ) подойдёт???","time":"2026-12-20T17:22:29.3442929+03:00","status":"answered","draft_id":"draft-4","event_id":25,"message_id":20012115,"author_id":559837}
+{"id":"20012135","role":"client","text":"На Поло 5 ( 2018 г. ) подойдёт?","time":"2026-12-20T17:22:48.5543772+03:00","status":"answered","draft_id":"draft-4","event_id":31,"message_id":20012135,"author_id":559837}
+{"id":"draft-4-p4-1","role":"bot","text":"Не удалось проверить наличие по базе Bazon. Попробуйте, пожалуйста, позже.","time":"2026-12-20T17:31:16.9532494+03:00","status":"answered","draft_id":"draft-4","part_id":"p4-1"}
+{"id":"draft-4-p4-2","role":"bot","text":"Не удалось проверить наличие по базе Bazon. Попробуйте, пожалуйста, позже.","time":"2026-12-20T17:31:19.1938636+03:00","status":"answered","draft_id":"draft-4","part_id":"p4-2"}
+{"id":"20012229","role":"client","text":"нет","time":"2026-12-20T17:31:20.2807572+03:00","status":"answered","draft_id":"draft-5","event_id":33,"message_id":20012229,"author_id":9}

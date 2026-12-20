@@ -36,8 +36,16 @@ type ChatClient struct {
 	http *http.Client
 }
 
-// NewChatClient builds a client for CHATBOT_URL.
+// NewChatClient builds a client for CHATBOT_URL with the default timeout.
 func NewChatClient(baseURL string) (*ChatClient, error) {
+	return NewChatClientWithTimeout(baseURL, 0)
+}
+
+// NewChatClientWithTimeout builds a client for CHATBOT_URL. The timeout must
+// exceed the chatbot's LLM timeout (LLM_TIMEOUT_MS): otherwise the bridge
+// aborts a still-running answer and holds the dialog. Non-positive values
+// fall back to the default.
+func NewChatClientWithTimeout(baseURL string, timeout time.Duration) (*ChatClient, error) {
 	u, err := url.Parse(strings.TrimSpace(baseURL))
 	if err != nil {
 		return nil, fmt.Errorf("parse chatbot url: %w", err)
@@ -45,9 +53,12 @@ func NewChatClient(baseURL string) (*ChatClient, error) {
 	if u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return nil, errors.New("chatbot url must be absolute http(s)")
 	}
+	if timeout <= 0 {
+		timeout = defaultChatbotTimeout
+	}
 	return &ChatClient{
 		base: u,
-		http: &http.Client{Timeout: 60 * time.Second},
+		http: &http.Client{Timeout: timeout},
 	}, nil
 }
 
@@ -64,7 +75,17 @@ type chatRequest struct {
 // A rate-limited answer is not an error: the runtime returns HTTP 429 together
 // with a localized text that must still be shown to the user.
 func (c *ChatClient) Chat(ctx context.Context, userID, text string) (ChatReply, error) {
-	payload, err := json.Marshal(chatRequest{UserID: userID, Text: text, Channel: "bitrix"})
+	return c.ChatWithChannel(ctx, userID, "bitrix", text)
+}
+
+// ChatWithChannel sends one turn with an explicit channel. The bridge uses it
+// through an optional interface so existing test doubles stay compatible.
+func (c *ChatClient) ChatWithChannel(ctx context.Context, userID, channel, text string) (ChatReply, error) {
+	channel = strings.ToLower(strings.TrimSpace(channel))
+	if channel == "" {
+		channel = "bitrix"
+	}
+	payload, err := json.Marshal(chatRequest{UserID: userID, Text: text, Channel: channel})
 	if err != nil {
 		return ChatReply{}, err
 	}

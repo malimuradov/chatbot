@@ -224,11 +224,6 @@ func renderCatalogAnswerFor(res CatalogResult, photos bool) string {
 			b.WriteString(it.ID)
 		}
 		b.WriteString("\n")
-		if photos && it.Image != "" {
-			b.WriteString("   фото: ")
-			b.WriteString(it.Image)
-			b.WriteString("\n")
-		}
 	}
 	if res.Total > len(res.Items) {
 		fmt.Fprintf(&b, "Всего подходящих позиций: %d, показал первые %d.\n", res.Total, len(res.Items))
@@ -241,27 +236,14 @@ func renderCatalogAnswerFor(res CatalogResult, photos bool) string {
 				break
 			}
 		}
-		if !hasImage {
+		if hasImage {
+			b.WriteString("Фото прикрепляю к сообщению.\n")
+		} else {
 			b.WriteString("Фото для этой позиции в каталоге нет.\n")
 		}
 	}
 	b.WriteString("Скажите, если нужна другая сторона или год — подберу точнее.")
 	return b.String()
-}
-
-// wantsPhoto reports whether the message asks to see the part. Such requests
-// add the preview link from the catalog row to the answer.
-func wantsPhoto(text string) bool {
-	low := strings.ToLower(strings.TrimSpace(text))
-	for _, cue := range []string{
-		"фото", "фотк", "фотограф", "картинк", "изображен", "скриншот",
-		"как выглядит", "покажи внешний вид", "визуал",
-	} {
-		if strings.Contains(low, cue) {
-			return true
-		}
-	}
-	return false
 }
 
 func describeVehicle(it CatalogItem) string {

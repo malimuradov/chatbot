@@ -166,6 +166,74 @@ func TestPollParsesEventsAndOffset(t *testing.T) {
 	}
 }
 
+func TestPollAcceptsArrayUserAndPreservesRawData(t *testing.T) {
+	c, _ := newTestVibe(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"success":true,"data":{
+			"events":[{"eventId":8,"type":"ONIMBOTV2MESSAGEADD","date":"2026-12-20T17:06:10+03:00","data":{
+				"bot":{"id":560395,"code":"chatbot_bridge","type":"openline"},
+				"message":{"id":20011935,"authorId":560397,"text":"Здравствуйте! можно фото","isSystem":false},
+				"chat":{"id":1156455,"dialogId":"chat1156455","type":"chat"},
+				"user":[{"id":560397,"name":"Центр продаж БУ запчастей"}]
+			}}],
+			"nextOffset":9,"hasMore":false}}`)
+	})
+
+	res, err := c.Poll(context.Background(), 560395, 0)
+	if err != nil {
+		t.Fatalf("Poll: %v", err)
+	}
+	if res.NextOffset != 9 || len(res.Events) != 1 {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	ev := res.Events[0]
+	if ev.Data.User.ID != 560397 || ev.Data.User.Name != "Центр продаж БУ запчастей" {
+		t.Fatalf("array user not decoded: %+v", ev.Data.User)
+	}
+	if ev.Type != eventMessageAdd || ev.Data.Message.Text != "Здравствуйте! можно фото" ||
+		ev.Data.Chat.DialogID != "chat1156455" || len(ev.RawData) == 0 {
+		t.Fatalf("unexpected event: %+v", ev)
+	}
+}
+
+func TestPollToleratesArrayWrappersAndUnknownDataShape(t *testing.T) {
+	c, _ := newTestVibe(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"success":true,"data":{
+			"events":[
+				{"eventId":9,"type":"ONIMBOTV2MESSAGEADD","date":"2026-12-20T17:06:10+03:00","data":{
+					"bot":[{"id":560395,"code":"chatbot_bridge","type":"openline"}],
+					"message":[{"id":20011936,"authorId":9,"text":"Есть в наличии?","isSystem":false}],
+					"chat":[{"id":1156455,"dialogId":"chat1156455","type":"chat"}],
+					"user":[{"id":9,"name":"Иван"}]
+				}},
+				{"eventId":10,"type":"ONIMBOTV2JOINCHAT","date":"2026-12-20T17:06:11+03:00","data":{"users":[1,2],"chat":{"id":1156455}}},
+				{"eventId":11,"type":"ONIMBOTV2SOMETHING","date":"2026-12-20T17:06:12+03:00","data":[{"id":1}]}
+			],
+			"nextOffset":12,"hasMore":false}}`)
+	})
+
+	res, err := c.Poll(context.Background(), 560395, 9)
+	if err != nil {
+		t.Fatalf("Poll: %v", err)
+	}
+	if len(res.Events) != 3 || res.NextOffset != 12 {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	ev := res.Events[0]
+	if ev.Data.Bot.ID != 560395 || ev.Data.Message.ID != 20011936 ||
+		ev.Data.Message.Text != "Есть в наличии?" || ev.Data.Chat.DialogID != "chat1156455" ||
+		ev.Data.User.ID != 9 || ev.Data.User.Name != "Иван" {
+		t.Fatalf("array-wrapped fields not decoded: %+v", ev.Data)
+	}
+	join := res.Events[1]
+	if join.Type != "ONIMBOTV2JOINCHAT" || join.Data.Chat.ID != 1156455 || len(join.RawData) == 0 {
+		t.Fatalf("non-message event not preserved: %+v", join)
+	}
+	odd := res.Events[2]
+	if odd.Type != "ONIMBOTV2SOMETHING" || len(odd.RawData) == 0 || odd.Data.Message.ID != 0 {
+		t.Fatalf("odd event not preserved: %+v", odd)
+	}
+}
+
 func TestPollWithoutOffsetOnFirstRequest(t *testing.T) {
 	var hadOffset bool
 	c, _ := newTestVibe(t, func(w http.ResponseWriter, r *http.Request) {

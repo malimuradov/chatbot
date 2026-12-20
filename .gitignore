@@ -19,7 +19,7 @@ catalog_14-12-26_12-19.csv
 /workspace/
 /.studio-cache/
 studio_workspace/
-
+/history/*
 # Local env and secrets
 .env
 .env.*

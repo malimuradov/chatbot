@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ const (
 	pathBots       = "/v1/bots"
 	pathBotEvents  = "/v1/bots/%d/events"
 	pathBotMessage = "/v1/bots/%d/messages"
+	pathBotFiles   = "/v1/bots/%d/files"
 )
 
 // maxAPIBody bounds every response body the client reads.
@@ -99,13 +101,94 @@ type EventData struct {
 		Type     string `json:"type"`
 		Name     string `json:"name"`
 	} `json:"chat"`
-	User struct {
-		ID        int64  `json:"id"`
-		Name      string `json:"name"`
-		FirstName string `json:"firstName"`
-		LastName  string `json:"lastName"`
-	} `json:"user"`
-	Language string `json:"language"`
+	User     eventUser `json:"user"`
+	Language string    `json:"language"`
+}
+
+// UnmarshalJSON decodes each known EventData field independently and tolerates
+// both object and array wrappers (Bitrix24 sometimes wraps an entity in an
+// array). A field with an unexpected shape is left zero instead of failing the
+// whole events batch: one odd non-message event must never consume and break
+// message delivery for the entire poll.
+func (d *EventData) UnmarshalJSON(raw []byte) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+	if trimmed[0] != '{' {
+		return nil
+	}
+	var wire struct {
+		Bot      json.RawMessage `json:"bot"`
+		Message  json.RawMessage `json:"message"`
+		Chat     json.RawMessage `json:"chat"`
+		User     json.RawMessage `json:"user"`
+		Language json.RawMessage `json:"language"`
+	}
+	if err := json.Unmarshal(trimmed, &wire); err != nil {
+		return err
+	}
+	decodeTolerant := func(field json.RawMessage, dst any) {
+		if part := firstJSONValue(field); len(part) > 0 {
+			_ = json.Unmarshal(part, dst)
+		}
+	}
+	decodeTolerant(wire.Bot, &d.Bot)
+	decodeTolerant(wire.Message, &d.Message)
+	decodeTolerant(wire.Chat, &d.Chat)
+	decodeTolerant(wire.User, &d.User)
+	if len(wire.Language) > 0 {
+		var lang string
+		if json.Unmarshal(wire.Language, &lang) == nil {
+			d.Language = lang
+		}
+	}
+	return nil
+}
+
+// firstJSONValue returns the object itself, or the first element when the
+// field is wrapped in an array. Scalars are returned only for string fields
+// such as language; object decoders reject them harmlessly.
+func firstJSONValue(raw []byte) []byte {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+	if trimmed[0] != '[' {
+		return trimmed
+	}
+	var list []json.RawMessage
+	if err := json.Unmarshal(trimmed, &list); err != nil || len(list) == 0 {
+		return nil
+	}
+	return bytes.TrimSpace(list[0])
+}
+
+// eventUser is the author object of a bot event. Bitrix24/VibeCode normally
+// sends it as an object, but some openline/connector events wrap the author in
+// an array. Accept both shapes (and null/empty array) so one unusual event does
+// not break decoding for the whole poll batch.
+type eventUser struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+}
+
+func (u *eventUser) UnmarshalJSON(raw []byte) error {
+	part := firstJSONValue(raw)
+	if len(part) == 0 {
+		*u = eventUser{}
+		return nil
+	}
+	type plain eventUser
+	var p plain
+	if err := json.Unmarshal(part, &p); err != nil {
+		*u = eventUser{}
+		return nil
+	}
+	*u = eventUser(p)
+	return nil
 }
 
 // PollResult is a decoded events response.
@@ -344,7 +427,7 @@ func (c *VibeClient) Poll(ctx context.Context, botID, offset int64) (PollResult,
 	return res, nil
 }
 
-// SendMessage posts a plain text reply into dialogID.
+// PostMessage posts a plain text reply into dialogID.
 func (c *VibeClient) SendMessage(ctx context.Context, botID int64, dialogID, text string) error {
 	payload := struct {
 		DialogID string `json:"dialogId"`
@@ -355,6 +438,39 @@ func (c *VibeClient) SendMessage(ctx context.Context, botID int64, dialogID, tex
 	payload.Fields.Message = text
 
 	_, err := c.do(ctx, http.MethodPost, fmt.Sprintf(pathBotMessage, botID), nil, payload)
+	return err
+}
+
+// SendFile uploads one file as a chat message through POST /v1/bots/:botId/files.
+// Content is sent as base64 inside the JSON body per the platform docs. It
+// implements the optional FileBotAPI surface used for product photos.
+func (c *VibeClient) SendFile(ctx context.Context, botID int64, dialogID, name string, content []byte, caption string) error {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.ContainsAny(name, "/\\\r\n") {
+		return errors.New("file name is invalid")
+	}
+	if len(content) == 0 {
+		return errors.New("file content is empty")
+	}
+	if len(content) > 30<<20 {
+		return errors.New("file content is too large for the upload endpoint")
+	}
+	if strings.TrimSpace(dialogID) == "" {
+		return errors.New("dialogId is required")
+	}
+	caption = strings.TrimSpace(caption)
+	payload := struct {
+		DialogID string `json:"dialogId"`
+		File     struct {
+			Name    string `json:"name"`
+			Content string `json:"content"`
+		} `json:"file"`
+		Message string `json:"message,omitempty"`
+	}{DialogID: dialogID, Message: caption}
+	payload.File.Name = name
+	payload.File.Content = base64.StdEncoding.EncodeToString(content)
+
+	_, err := c.do(ctx, http.MethodPost, fmt.Sprintf(pathBotFiles, botID), nil, payload)
 	return err
 }
 

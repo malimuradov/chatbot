@@ -23,29 +23,62 @@ func hasRuleViolation(vs []Violation, id string, sev BotSeverity) bool {
 	return false
 }
 
-func TestBundledBotRulesLoadAndAreDisabledExamples(t *testing.T) {
+func TestBundledBotRulesLoadAndAreSafeChecks(t *testing.T) {
 	set, err := LoadBot("bot_rules.json")
 	if err != nil {
 		t.Fatalf("LoadBot(bot_rules.json): %v", err)
 	}
-	if got := set.Len(); got != 3 {
-		t.Fatalf("bundled bot rules count = %d, want 3", got)
+	if got := set.Len(); got != 4 {
+		t.Fatalf("bundled bot rules count = %d, want 4", got)
 	}
+	// Global hard checks: guarantees/exaggerations, generous max length,
+	// Russian language. All bundled rules are enabled.
 	all := append([]botRule{}, set.global...)
 	for _, cs := range set.chats {
 		all = append(all, cs.rules...)
 	}
 	for _, r := range all {
-		if r.enabled {
-			t.Errorf("example rule %q must start disabled", r.id)
+		if !r.enabled {
+			t.Errorf("bundled rule %q must be enabled", r.id)
 		}
 	}
-	vs, err := set.Check(BotContext{DialogID: "example-dialog", Channel: "bitrix", Labels: []string{"example-label"}}, "совершенно любой текст")
+	vs, err := set.Check(BotContext{DialogID: "chat-1", Channel: "bitrix"}, "Здравствуйте! Уточните, пожалуйста, деталь и автомобиль.")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(vs) != 0 {
-		t.Fatalf("disabled examples produced violations: %v", vs)
+		t.Fatalf("safe Russian reply produced violations: %v", vs)
+	}
+	vs, err = set.Check(BotContext{DialogID: "chat-1", Channel: "bitrix"}, "Эта деталь 100% подходит и гарантирую совместимость.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasRuleViolation(vs, "no-fitment-guarantees", BotSeverityHard) {
+		t.Fatalf("guarantee phrase did not trigger hard rule: %v", vs)
+	}
+	vs, err = set.Check(BotContext{DialogID: "chat-1", Channel: "bitrix"}, "This answer is in English only.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasRuleViolation(vs, "answer-language-ru", BotSeverityHard) {
+		t.Fatalf("English reply did not trigger language rule: %v", vs)
+	}
+	// The Avito off-platform payment/contact rule applies to the avito channel
+	// only and is hard.
+	avitoDraft := "Оплатите переводом на карту, напишите в WhatsApp для связи."
+	vs, err = set.Check(BotContext{DialogID: "chat-1", Channel: "avito"}, avitoDraft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasRuleViolation(vs, "avito-no-offplatform-payment-contact", BotSeverityHard) {
+		t.Fatalf("avito rule did not trigger: %v", vs)
+	}
+	vs, err = set.Check(BotContext{DialogID: "chat-1", Channel: "bitrix"}, avitoDraft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hasRuleViolation(vs, "avito-no-offplatform-payment-contact", BotSeverityHard) {
+		t.Fatalf("avito rule must not apply to bitrix channel: %v", vs)
 	}
 	if _, err := LoadBot("does-not-exist.json"); err == nil {
 		t.Fatal("missing bot rules file must fail")
