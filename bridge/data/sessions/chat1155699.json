@@ -1,0 +1,58 @@
+{
+  "dialog_id": "chat1155699",
+  "user_id": "559999",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20016507",
+      "message_id": 20016507,
+      "event_id": 471,
+      "text": "Хорошо спасибо большое",
+      "time": "2026-12-21T11:22:36.7257437+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-4",
+    "created_at": "2026-12-21T11:24:40.0508914+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "rules_checked": true,
+    "error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 4,
+  "last_message_at": "2026-12-21T11:22:36.7257437+03:00",
+  "updated_at": "2026-12-21T11:24:40.0508914+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+}

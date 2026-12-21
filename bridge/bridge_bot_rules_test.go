@@ -86,6 +86,12 @@ func TestHardViolationRegeneratesOnceThenBlocksAndAlertsAdmin(t *testing.T) {
 	if len(alert.Violations) != 1 || alert.Violations[0].RuleID != "r-forbidden" || alert.Violations[0].Severity != rules.BotSeverityHard {
 		t.Fatalf("alert violations = %+v", alert.Violations)
 	}
+	if alert.Question != "вопрос" {
+		t.Errorf("alert question = %q, want клиентский вопрос", alert.Question)
+	}
+	if alert.Draft != "Всё ещё запрещено по-другому." {
+		t.Errorf("alert draft = %q, want rejected regenerated draft", alert.Draft)
+	}
 }
 
 func TestHardViolationRegenerationPassesSendsFixedDraft(t *testing.T) {
@@ -354,15 +360,59 @@ func TestLoadConfigBotRulesAndDBDefaults(t *testing.T) {
 func TestAdminAlertTextListsViolations(t *testing.T) {
 	alert := AdminAlert{
 		Kind: "hard_blocked", DialogID: "chat-1", Source: "chatbot",
+		Question: "Есть ли фара на BMW X4?",
+		Draft:    "Эта деталь запрещено ставить.",
+		Err:      "после перегенерации остались нарушения",
 		Violations: []rules.Violation{{
 			RuleID: "r1", Severity: rules.BotSeverityHard, Type: rules.BotCheckForbiddenPhrases,
 			Explanation: "Нельзя", Detail: "найдена фраза",
 		}},
 	}
 	text := formatAdminAlert(alert)
-	for _, want := range []string{"заблокирован", "chat-1", "[hard]", "r1", "Нельзя", "найдена фраза"} {
+	for _, want := range []string{
+		"заблокирован", "chat-1", "[hard]", "r1", "Нельзя", "найдена фраза",
+		"Причина: после перегенерации остались нарушения",
+		"Вопрос клиента:\nЕсть ли фара на BMW X4?",
+		"Черновик бота (не отправлен клиенту):\nЭта деталь запрещено ставить.",
+		"Нарушения правил (1):",
+	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("admin text missing %q: %q", want, text)
+		}
+	}
+}
+
+func TestLogAdminNotifierSendsFailedCheckAlertToGroupChat(t *testing.T) {
+	bot := &fakeBotAPI{}
+	notifier := &LogAdminNotifier{API: bot, BotID: 42, DialogID: "chat9001"}
+	alert := AdminAlert{
+		Kind: "hard_blocked", DialogID: "chat-client", Channel: "bitrix",
+		UserID: "7", Source: "chatbot", Question: "Есть ли фара?",
+		Draft: "Это запрещено отправлять.",
+		Violations: []rules.Violation{{
+			RuleID: "r-forbidden", Severity: rules.BotSeverityHard,
+			Type: rules.BotCheckForbiddenPhrases, Explanation: "Нельзя использовать запрещённую фразу",
+			Detail: "найдена фраза «запрещено»",
+		}},
+	}
+	if err := notifier.Notify(context.Background(), alert); err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	if len(bot.sent) != 1 {
+		t.Fatalf("sent = %+v, want one group message", bot.sent)
+	}
+	msg := bot.sent[0]
+	if msg.dialogID != "chat9001" || msg.botID != 42 {
+		t.Fatalf("alert destination = %+v, want bot 42 dialog chat9001", msg)
+	}
+	for _, want := range []string{
+		"Черновик заблокирован", "Диалог: chat-client", "Пользователь: 7",
+		"Вопрос клиента:\nЕсть ли фара?",
+		"Черновик бота (не отправлен клиенту):\nЭто запрещено отправлять.",
+		"[hard] r-forbidden", "Нельзя использовать запрещённую фразу", "найдена фраза «запрещено»",
+	} {
+		if !strings.Contains(msg.text, want) {
+			t.Errorf("group alert missing %q:\n%s", want, msg.text)
 		}
 	}
 }

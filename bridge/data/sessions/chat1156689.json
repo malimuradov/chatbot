@@ -1,0 +1,137 @@
+{
+  "dialog_id": "chat1156689",
+  "user_id": "9",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20016759",
+      "message_id": 20016759,
+      "event_id": 533,
+      "text": "Бу ?",
+      "time": "2026-12-21T11:42:07.8111196+03:00"
+    },
+    {
+      "id": "20016761",
+      "message_id": 20016761,
+      "event_id": 535,
+      "text": "Цена доставки до ЧР ?",
+      "time": "2026-12-21T11:42:17.5089542+03:00"
+    },
+    {
+      "id": "20016763",
+      "message_id": 20016763,
+      "event_id": 537,
+      "text": "Цвет какой там ?",
+      "time": "2026-12-21T11:42:26.0549635+03:00"
+    },
+    {
+      "id": "20016805",
+      "message_id": 20016805,
+      "event_id": 555,
+      "text": "разные цвета но все равно нужно красить",
+      "time": "2026-12-21T11:45:38.2850313+03:00"
+    },
+    {
+      "id": "20018993",
+      "message_id": 20018993,
+      "event_id": 975,
+      "text": "Если даже под цвет?",
+      "time": "2026-12-21T14:46:39.9136766+03:00"
+    },
+    {
+      "id": "20018999",
+      "message_id": 20018999,
+      "event_id": 979,
+      "text": "Они с мятинами?",
+      "time": "2026-12-21T14:46:55.7747672+03:00"
+    },
+    {
+      "id": "20019195",
+      "message_id": 20019195,
+      "event_id": 1025,
+      "text": "либо вмятины будут либо будут после рихтовки",
+      "time": "2026-12-21T15:03:28.9013351+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-16",
+    "created_at": "2026-12-21T11:44:18.8964031+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "stale": true,
+    "rules_checked": true,
+    "error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 16,
+  "last_message_at": "2026-12-21T15:03:28.9013351+03:00",
+  "updated_at": "2026-12-21T15:03:28.9479937+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+}

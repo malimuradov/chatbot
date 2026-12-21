@@ -126,6 +126,27 @@ func TestHandleUsesHistoryBeforeChat(t *testing.T) {
 	}
 }
 
+func TestTypedNilCatalogFallsBackWithoutPanic(t *testing.T) {
+	bot := &fakeBotAPI{}
+	chat := &fakeChatAPI{replies: []ChatReply{{Text: "Здравствуйте! Чем помочь?"}}}
+	b := newTestBridge(bot, chat)
+	var catalog *CatalogClient
+	// A typed nil assigned to the interface used to pass b.Catalog != nil and
+	// panic when Lookup dereferenced the missing client (CATALOG_URL=off).
+	b.Catalog = catalog
+	b.Learn = newTestLearner(t)
+
+	if err := b.Handle(context.Background(), newTestEvent(1, 42, 7, 900, "chat1", "привет", false)); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if len(chat.users) != 1 {
+		t.Fatalf("chatbot calls = %v, want 1", chat.users)
+	}
+	if len(bot.sent) != 1 || bot.sent[0].text != "Здравствуйте! Чем помочь?" {
+		t.Fatalf("sent = %+v", bot.sent)
+	}
+}
+
 func TestLearnerWritesTurnAndCandidates(t *testing.T) {
 	dir := t.TempDir()
 	l, err := NewLearner(dir, nil)

@@ -2,9 +2,31 @@ package main
 
 import (
 	"encoding/json"
+	"regexp"
 	"sort"
 	"strings"
 )
+
+// autoloadIDRe matches only the numeric value after the real chat.description
+// label "ID товара из Автозагрузки:". Alphanumeric values (for example bz…)
+// are deliberately not extracted.
+var autoloadIDRe = regexp.MustCompile(`(?i)ID\s+товара\s+из\s+автозагрузки\s*:\s*([0-9]+)([^0-9A-Za-zА-Яа-яЁё]|$)`)
+
+// extractAutoloadID returns the numeric autoload ID from the observed chat
+// description label. Conflicting duplicate labels are treated as ambiguous.
+func extractAutoloadID(description string) string {
+	matches := autoloadIDRe.FindAllStringSubmatch(description, -1)
+	if len(matches) == 0 {
+		return ""
+	}
+	id := matches[0][1]
+	for _, m := range matches[1:] {
+		if m[1] != id {
+			return ""
+		}
+	}
+	return id
+}
 
 // extractRequestContext returns only fields that are genuinely present in the
 // real event payload decoded by Event/EventData. It deliberately does not
@@ -47,7 +69,100 @@ func extractRequestContextFor(ev Event, masker *Masker, channel string) map[stri
 	if keys := rawDataKeys(ev.RawData); len(keys) > 0 {
 		ctx["raw_data_keys"] = keys
 	}
+	// Real observed chat payload fields: Avito/Bitrix chats carry the listing
+	// title in chat.name and optional entity/description fields. Only non-empty
+	// values present in the payload are exposed; nothing is invented.
+	for k, v := range extractRawChatContext(ev.RawData, masker) {
+		ctx[k] = v
+	}
 	return ctx
+}
+
+// extractRawChatContext reads the known optional chat fields from the raw
+// event data. Values are masked because they are logged/displayed.
+func extractRawChatContext(raw json.RawMessage, masker *Masker) map[string]string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var env struct {
+		Chat map[string]json.RawMessage `json:"chat"`
+	}
+	if err := json.Unmarshal(raw, &env); err != nil || len(env.Chat) == 0 {
+		return nil
+	}
+	out := make(map[string]string)
+	putText := func(key, v string) {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			return
+		}
+		if masker != nil {
+			v = masker.Mask(v)
+		}
+		out[key] = v
+	}
+	put := func(key string, raw json.RawMessage) { putText(key, rawChatText(raw)) }
+	put("chat_description", env.Chat["description"])
+	if id := extractAutoloadID(rawChatText(env.Chat["description"])); id != "" {
+		putText("autoload_id", id)
+	}
+	put("chat_entity_type", env.Chat["entityType"])
+	put("chat_entity_id", env.Chat["entityId"])
+	putText("chat_entity_link", rawChatLink(env.Chat["entityLink"]))
+	put("chat_entity_data1", env.Chat["entityData1"])
+	put("chat_entity_data2", env.Chat["entityData2"])
+	put("chat_entity_data3", env.Chat["entityData3"])
+	return out
+}
+
+// rawChatText returns a plain string for JSON string/number/bool scalars and
+// ignores objects/arrays.
+func rawChatText(raw json.RawMessage) string {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, `"`) {
+		var s string
+		if json.Unmarshal(raw, &s) != nil {
+			return ""
+		}
+		return strings.TrimSpace(s)
+	}
+	if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
+		return ""
+	}
+	return trimmed
+}
+
+// rawChatLink formats chat.entityLink when it is an object with url/type/id,
+// falling back to a scalar value.
+func rawChatLink(raw json.RawMessage) string {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "{") {
+		var link struct {
+			ID   json.RawMessage `json:"id"`
+			Type string          `json:"type"`
+			URL  string          `json:"url"`
+		}
+		if json.Unmarshal(raw, &link) == nil {
+			parts := make([]string, 0, 3)
+			if t := strings.TrimSpace(link.Type); t != "" {
+				parts = append(parts, "type="+t)
+			}
+			if id := rawChatText(link.ID); id != "" {
+				parts = append(parts, "id="+id)
+			}
+			if u := strings.TrimSpace(link.URL); u != "" {
+				parts = append(parts, u)
+			}
+			return strings.Join(parts, " ")
+		}
+	}
+	return rawChatText(raw)
 }
 
 // normalizedEventForLog builds the EVENT_DEBUG line for the default channel.

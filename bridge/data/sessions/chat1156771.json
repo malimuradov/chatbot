@@ -1,0 +1,58 @@
+{
+  "dialog_id": "chat1156771",
+  "user_id": "7",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20018387",
+      "message_id": 20018387,
+      "event_id": 899,
+      "text": "!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nСпасибо за обращение в центр продаж б/у запчастей. \n\nНа основе Вашего обращения - присвоен номер №1203471 на перечисленные Вами детали.\nТел. Sergey - Центр продаж БУ запчастей (AVITO) - Накладка рамки двери верхняя передняя правая BMW 5\n\n!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nАдрес: Долгопрудный, Транспортный проезд , 11. \nСсылка для навигатора: \n[URL]https://yandex.ru/navi/-/CHAlqB8g[/URL]\n\nГрафик работы: \nПн-Пт с 9:30 до 19:00\nСб-Вс с 10:00 до 19:00",
+      "time": "2026-12-21T14:04:28.6784999+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-4",
+    "created_at": "2026-12-21T14:07:25.542755+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "rules_checked": true,
+    "error": "part 8: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 4,
+  "last_message_at": "2026-12-21T14:04:28.6784999+03:00",
+  "updated_at": "2026-12-21T14:07:25.542755+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 8: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

@@ -1,0 +1,40 @@
+{
+  "dialog_id": "chat1156517",
+  "user_id": "9",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20014261",
+      "message_id": 20014261,
+      "event_id": 211,
+      "text": "добрый день! \nК сожалению нет",
+      "time": "2026-12-21T00:46:21.1214336+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-1",
+    "created_at": "2026-12-21T00:48:58.2462896+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "rules_checked": true,
+    "error": "part 2: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 1,
+  "last_message_at": "2026-12-21T00:46:21.1214336+03:00",
+  "updated_at": "2026-12-21T00:48:58.2462896+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 2: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

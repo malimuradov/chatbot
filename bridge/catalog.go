@@ -122,6 +122,9 @@ type catalogRequest struct {
 
 // Lookup asks the catalog for parts matching text.
 func (c *CatalogClient) Lookup(ctx context.Context, text string, limit int) (CatalogResult, error) {
+	if c == nil || c.base == nil || c.http == nil {
+		return CatalogResult{}, errors.New("catalog client is not configured")
+	}
 	payload, err := json.Marshal(catalogRequest{Text: text, Limit: limit})
 	if err != nil {
 		return CatalogResult{}, err

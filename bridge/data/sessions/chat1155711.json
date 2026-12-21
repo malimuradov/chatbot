@@ -1,0 +1,125 @@
+{
+  "dialog_id": "chat1155711",
+  "user_id": "7",
+  "state": "idle",
+  "draft": {
+    "id": "draft-8",
+    "created_at": "2026-12-21T15:12:42.9689648+03:00",
+    "parts": [
+      {
+        "id": "p8-1",
+        "index": 1,
+        "question": "Трек скиньте пожалуйста трек у нас будет только завтра, Вам сообщение с ПЭК не приходило ?",
+        "text": "По вашему запросу (деталь: Насос ОЖ; автомобиль: BMW 3, 2018-2022 (№05 BMW 3 G20), BMW 3, 2018-2022 (№12 - BMW 3 G20 M-Pack), BMW 3, 2011-2016 (№15 - BMW 3 F30 доРест), BMW 3, 2011-2016 (№16 - BMW 3 F30 M-Pack доРест), BMW 6, 2017-2020 (№21 - BMW 6 G32)) свободных в наличии сейчас нет. Могу проверить другую сторону или другую деталь.",
+        "source": "bazon",
+        "status": "sent",
+        "sent_at": "2026-12-21T15:45:14.0036993+03:00",
+        "covers": [
+          "20019237",
+          "20019249"
+        ]
+      },
+      {
+        "id": "p8-2",
+        "index": 2,
+        "question": "Нет завтра трек скинем Хорошо дверь еще в обед отправили",
+        "text": "По вашему запросу (деталь: дверь; автомобиль: BMW 3, 2018-2022 (№05 BMW 3 G20), BMW 3, 2018-2022 (№12 - BMW 3 G20 M-Pack), BMW 3, 2011-2016 (№15 - BMW 3 F30 доРест), BMW 3, 2011-2016 (№16 - BMW 3 F30 M-Pack доРест), BMW 6, 2017-2020 (№21 - BMW 6 G32)) нашлось несколько вариантов:\n1) Дверь BMW 6 G32 2017 перед. лев. 41007482645 (б/у), авто №21 - BMW 6 G32, состояние: used, цена 9 000 ₽, номер производителя 41007482645, производитель BMW\n2) Дверь BMW 6 G32 2017 задн. прав. 41007482638 (б/у), авто №21 - BMW 6 G32, состояние: used, цена 9 000 ₽, номер производителя 41007482638, производитель BMW\n3) Дверь BMW 6 G32 2017 перед. прав. 41007482646 (б/у), авто №21 - BMW 6 G32, состояние: 10, цена 10 000 ₽, номер производителя 41007482646, производитель BMW\n4) Дверь BMW 3 F30 ДО РЕСТАЙЛИНГ 2011 задн. лев. 41007298513 (б/у), авто №15 - BMW 3 F30 доРест, состояние: used, цена 11 500 ₽, номер производителя 41007298513, производитель BMW\n5) Дверь BMW 3 F30 ДО РЕСТАЙЛИНГ 2011 задн. лев. 41007298513 (б/у), авто №15 - BMW 3 F30 доРест, состояние: used, цена 12 000 ₽, номер производителя 41007298513, производитель BMW\nПоказаны первые 5 из 48 подходящих позиций по цене.\nФото прикрепляю к сообщению.\nНапишите номер подходящего варианта (например, «1») — пришлю ссылку на объявление Авито для оформления.",
+        "source": "bazon",
+        "photos": [
+          "https://static.baz-on.ru/pub/c1884/productphoto/0007/48/0007_48_559.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0007/48/0007_48_560.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0008/47/0008_47_797.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0008/47/0008_47_798.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0015/43/0015_43_110.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0015/43/0015_43_111.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0002/33/0002_33_686.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0002/33/0002_33_687.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0007/95/0007_95_018.jpg"
+        ],
+        "status": "sent",
+        "sent_at": "2026-12-21T15:45:16.4576744+03:00",
+        "covers": [
+          "20019251",
+          "20019267",
+          "20019269",
+          "20019271"
+        ]
+      },
+      {
+        "id": "p8-3",
+        "index": 3,
+        "question": "Нет завтра трек скинем Хорошо дверь еще в обед отправили",
+        "text": "",
+        "source": "bazon",
+        "photos": [
+          "https://static.baz-on.ru/pub/c1884/productphoto/0007/95/0007_95_019.jpg"
+        ],
+        "status": "sent",
+        "sent_at": "2026-12-21T15:45:18.4955535+03:00",
+        "covers": [
+          "20019251",
+          "20019267",
+          "20019269",
+          "20019271"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 8,
+  "last_message_at": "2026-12-21T15:12:42.8574584+03:00",
+  "updated_at": "2026-12-21T15:45:18.4955535+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

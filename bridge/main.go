@@ -25,10 +25,14 @@ func main() {
 			os.Exit(runRulesCommand(os.Args[2:], os.Stdout, os.Stderr))
 		case "db":
 			os.Exit(runDBCommand(os.Args[2:], os.Stdout, os.Stderr))
+		case "train":
+			os.Exit(runTrainCommand(os.Args[2:], os.Stdout, os.Stderr))
+		case "admin-chat":
+			os.Exit(runAdminChatCommand(os.Args[2:], os.Stdout, os.Stderr))
 		}
 	}
 	importPath := flag.String("import-history", "", "import a JSONL chat export into the turn log and exit")
-	askText := flag.String("ask", "", "answer one question locally (catalog → history → chatbot) and exit")
+	askText := flag.String("ask", "", "answer one question locally (Bazon → history → chatbot) and exit")
 	flag.Parse()
 
 	logger := log.New(os.Stdout, "bridge: ", log.LstdFlags|log.LUTC)
@@ -120,12 +124,13 @@ func run(logger *log.Logger, importPath, askText string) error {
 	if err != nil {
 		return err
 	}
-	var catalog *CatalogClient
+	var catalogAPI CatalogAPI
 	if cfg.CatalogURL != "" && !learnDisabled(cfg.CatalogURL) {
-		catalog, err = NewCatalogClient(cfg.CatalogURL)
+		catalogClient, err := NewCatalogClient(cfg.CatalogURL)
 		if err != nil {
 			return err
 		}
+		catalogAPI = catalogClient
 	}
 
 	// Bazon connector: disabled without BAZON_TOKEN. The token is never logged.
@@ -163,7 +168,7 @@ func run(logger *log.Logger, importPath, askText string) error {
 	// Bitrix24, but without polling or sending anything. Useful for checking
 	// the catalog and dictionary before talking to a customer.
 	if askText != "" {
-		b := &Bridge{Chat: chat, Catalog: catalog, Learn: learner, Rules: ruleSet, BotRules: botRuleSet, DB: dbReader, Bazon: bazonService, StandardReplies: standardReplies, Log: logger}
+		b := &Bridge{Chat: chat, Catalog: catalogAPI, Learn: learner, Rules: ruleSet, BotRules: botRuleSet, DB: dbReader, Bazon: bazonService, StandardReplies: standardReplies, Log: logger}
 		out, source, _, err := b.answer(context.Background(), "cli", askText)
 		if err != nil {
 			return err
@@ -220,7 +225,7 @@ func run(logger *log.Logger, importPath, askText string) error {
 		BotID:             botID,
 		API:               vibe,
 		Chat:              chat,
-		Catalog:           catalog,
+		Catalog:           catalogAPI,
 		Learn:             learner,
 		Rules:             ruleSet,
 		BotRules:          botRuleSet,

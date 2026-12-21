@@ -1,0 +1,6 @@
+{"id":"20017443","role":"client","text":"Здравствуйте","time":"2026-12-21T12:23:22.6970775+03:00","status":"answered","draft_id":"draft-2","event_id":679,"message_id":20017443,"author_id":410987}
+{"id":"20017453","role":"client","text":"В наличии есть?","time":"2026-12-21T12:23:29.2589764+03:00","status":"answered","draft_id":"draft-2","event_id":685,"message_id":20017453,"author_id":410987}
+{"id":"draft-2-p2-1","role":"bot","text":"здравствуйте , есть в наличии только левая , под заказ к сожалению нет","time":"2026-12-21T12:24:30.1015737+03:00","status":"answered","draft_id":"draft-2","part_id":"p2-1"}
+{"id":"20017505","role":"client","text":"Добрый день","time":"2026-12-21T12:26:09.9116766+03:00","status":"answered","draft_id":"draft-4","event_id":709,"message_id":20017505,"author_id":9}
+{"id":"20017507","role":"client","text":"в наличии","time":"2026-12-21T12:26:16.7579534+03:00","status":"answered","draft_id":"draft-4","event_id":711,"message_id":20017507,"author_id":9}
+{"id":"draft-4-p4-1","role":"bot","text":"Добрый день! бампер в наличии","time":"2026-12-21T12:27:17.4475095+03:00","status":"answered","draft_id":"draft-4","part_id":"p4-1"}

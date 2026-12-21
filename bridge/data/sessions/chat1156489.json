@@ -1,0 +1,61 @@
+{
+  "dialog_id": "chat1156489",
+  "user_id": "560399",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20012823",
+      "message_id": 20012823,
+      "event_id": 51,
+      "text": "Здравствуйте! Подойдёт ли для Volkswagen Tiguan?\nVIN: WVGZZZ5NZHW397868",
+      "time": "2026-12-20T19:23:16.6048622+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-4",
+    "created_at": "2026-12-20T19:36:58.1927575+03:00",
+    "parts": [
+      {
+        "id": "p4-1",
+        "index": 1,
+        "question": "Здравствуйте! Подойдёт ли для Volkswagen Tiguan?",
+        "text": "Совместимость проверяю по номеру детали, данным донора и карточке товара. Пришлите номер детали или марку, модель и год автомобиля — сверю по карточке; окончательно проверяйте номер перед установкой.",
+        "source": "standard:compatibility",
+        "status": "failed",
+        "error": "Post \"https://vibecode.bitrix24.tech/v1/bots/560395/messages\": EOF",
+        "covers": [
+          "20012823"
+        ]
+      },
+      {
+        "id": "p4-2",
+        "index": 2,
+        "question": "VIN: WVGZZZ5NZHW397868",
+        "text": "По VIN подбор в чате не выполняется. Укажите марку, модель и год автомобиля или номер донора, а также какая деталь нужна, сторона (левая или правая) и положение (передняя или задняя), если это важно.",
+        "source": "standard:vin-search",
+        "status": "pending",
+        "covers": [
+          "20012823"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "2026-12-20T19:24:16.6048622+03:00",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "send_failed",
+  "generation": 4,
+  "last_message_at": "2026-12-20T19:23:16.6048622+03:00",
+  "updated_at": "2026-12-20T19:38:05.1138623+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "Post \"https://vibecode.bitrix24.tech/v1/bots/560395/messages\": EOF"
+}

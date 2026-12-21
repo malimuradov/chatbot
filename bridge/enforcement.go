@@ -18,13 +18,16 @@ import (
 // check/load error is fail-closed.
 
 // AdminAlert is the message sent to the admin when a draft is blocked, needs
-// review, or could not be checked.
+// review, requires an administrator, or could not be checked or sent. It
+// carries the original client question and the rejected/held draft so the
+// admin sees exactly what the bot wrote and why it was not sent to the client.
 type AdminAlert struct {
-	Kind       string // hard_blocked | review_required | rule_error
+	Kind       string // hard_blocked | review_required | rule_error | needs_admin | too_many_parts | send_failed
 	DialogID   string
 	Channel    string
 	UserID     string
 	Source     string
+	Question   string
 	Draft      string
 	Err        string
 	Violations []rules.Violation
@@ -94,6 +97,8 @@ func formatAdminAlert(alert AdminAlert) string {
 		b.WriteString("Черновик задержан: требуется подтверждение администратора")
 	case "rule_error":
 		b.WriteString("Проверка правил не выполнена, отправка заблокирована")
+	case "needs_admin":
+		b.WriteString("Черновик передан администратору: автоматический ответ невозможен")
 	case "too_many_parts":
 		b.WriteString("Черновик длиннее лимита частей: автоотправка заблокирована, черновик отправлен администратору")
 	case "send_failed":
@@ -102,16 +107,31 @@ func formatAdminAlert(alert AdminAlert) string {
 		b.WriteString("Уведомление по правилам бота")
 	}
 	if alert.DialogID != "" {
-		fmt.Fprintf(&b, "; dialog=%s", alert.DialogID)
+		fmt.Fprintf(&b, "\nДиалог: %s", alert.DialogID)
+	}
+	if alert.Channel != "" {
+		fmt.Fprintf(&b, "\nКанал: %s", alert.Channel)
+	}
+	if alert.UserID != "" {
+		fmt.Fprintf(&b, "\nПользователь: %s", alert.UserID)
 	}
 	if alert.Source != "" {
-		fmt.Fprintf(&b, "; source=%s", alert.Source)
+		fmt.Fprintf(&b, "\nИсточник: %s", alert.Source)
 	}
 	if alert.Err != "" {
-		fmt.Fprintf(&b, "; error=%s", alert.Err)
+		fmt.Fprintf(&b, "\nПричина: %s", alert.Err)
 	}
-	for i, v := range alert.Violations {
-		fmt.Fprintf(&b, "\n%d. [%s] %s (%s): %s — %s", i+1, v.Severity, v.RuleID, v.Type, v.Explanation, v.Detail)
+	if q := strings.TrimSpace(alert.Question); q != "" {
+		fmt.Fprintf(&b, "\nВопрос клиента:\n%s", q)
+	}
+	if d := strings.TrimSpace(alert.Draft); d != "" {
+		fmt.Fprintf(&b, "\nЧерновик бота (не отправлен клиенту):\n%s", d)
+	}
+	if len(alert.Violations) > 0 {
+		fmt.Fprintf(&b, "\nНарушения правил (%d):", len(alert.Violations))
+		for i, v := range alert.Violations {
+			fmt.Fprintf(&b, "\n%d. [%s] %s (%s): %s — %s", i+1, v.Severity, v.RuleID, v.Type, v.Explanation, v.Detail)
+		}
 	}
 	return b.String()
 }
@@ -160,7 +180,8 @@ func (b *Bridge) enforceDraft(ctx context.Context, d draftForRules) (string, boo
 	if err != nil {
 		b.alertAdmin(ctx, AdminAlert{
 			Kind: "rule_error", DialogID: d.dialogID, Channel: d.channel,
-			UserID: d.userID, Source: d.source, Err: err.Error(),
+			UserID: d.userID, Source: d.source, Question: d.question,
+			Draft: d.draft, Err: err.Error(),
 		})
 		return "", false, fmt.Errorf("bot rules check: %w", err)
 	}
@@ -170,7 +191,8 @@ func (b *Bridge) enforceDraft(ctx context.Context, d draftForRules) (string, boo
 		if regenErr != nil || strings.TrimSpace(regen) == "" {
 			alert := AdminAlert{
 				Kind: "hard_blocked", DialogID: d.dialogID, Channel: d.channel,
-				UserID: d.userID, Source: d.source, Draft: d.draft, Violations: hard,
+				UserID: d.userID, Source: d.source, Question: d.question,
+				Draft: d.draft, Violations: hard,
 			}
 			if regenErr != nil {
 				alert.Err = regenErr.Error()
@@ -184,7 +206,8 @@ func (b *Bridge) enforceDraft(ctx context.Context, d draftForRules) (string, boo
 		if err != nil {
 			b.alertAdmin(ctx, AdminAlert{
 				Kind: "rule_error", DialogID: d.dialogID, Channel: d.channel,
-				UserID: d.userID, Source: d.source, Err: err.Error(),
+				UserID: d.userID, Source: d.source, Question: d.question,
+				Draft: d.draft, Err: err.Error(),
 			})
 			return "", false, fmt.Errorf("bot rules check after regeneration: %w", err)
 		}
@@ -192,7 +215,8 @@ func (b *Bridge) enforceDraft(ctx context.Context, d draftForRules) (string, boo
 		if len(hard) > 0 {
 			b.alertAdmin(ctx, AdminAlert{
 				Kind: "hard_blocked", DialogID: d.dialogID, Channel: d.channel,
-				UserID: d.userID, Source: d.source, Draft: regen, Violations: violations,
+				UserID: d.userID, Source: d.source, Question: d.question,
+				Draft: regen, Violations: violations,
 			})
 			b.logf("draft blocked for dialog %s: %d hard bot rule violation(s) after regeneration", d.dialogID, len(hard))
 			return "", false, nil
@@ -201,7 +225,8 @@ func (b *Bridge) enforceDraft(ctx context.Context, d draftForRules) (string, boo
 	if len(review) > 0 {
 		b.alertAdmin(ctx, AdminAlert{
 			Kind: "review_required", DialogID: d.dialogID, Channel: d.channel,
-			UserID: d.userID, Source: d.source, Draft: d.draft, Violations: review,
+			UserID: d.userID, Source: d.source, Question: d.question,
+			Draft: d.draft, Violations: review,
 		})
 		if b.ReviewGate == nil {
 			b.logf("draft held for dialog %s: review rules require admin confirmation but no review gate is configured", d.dialogID)

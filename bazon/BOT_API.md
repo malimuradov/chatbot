@@ -39,6 +39,69 @@
   вызовы. Точные тексты и полный перечень кодов ошибок для каждого метода —
   в `bazon.txt`; ниже перечислены документированные HTTP-коды.
 
+## ID товара из Автозагрузки (ad_id / autoload_id)
+
+- В реальных событиях Bitrix24/VibeCode метка `ID товара из Автозагрузки:`
+  встречается в `data.chat.description` (нормализованное поле
+  `chat_description`). Мост (`bridge/eventcontext.go`, `extractAutoloadID` и
+  `extractRawChatContext`) извлекает из неё только числовой ID (например,
+  `517112973`) и сохраняет его как `autoload_id` в контексте события, сессии
+  диалога и уведомлении администратору. Алфавитно-цифровые значения вида
+  `bz2085` не извлекаются; при нескольких разных значениях поле не
+  заполняется.
+- **Поиск товара по ID из Автозагрузки в Bazon External API 2.0 — в
+  документации не описано.** В `bazon.txt` нет ни одного упоминания `ad_id`,
+  `avito`, `autoload`, `автозагрузк`, `old_id`, `id_pfx`, `export_config`;
+  нет метода или параметра, который по ID из Автозагрузки возвращает
+  `product_id`. `Product.chars.tag_for_export` (L940, L1113, схема L6574) и
+  `oldbarcode` — это поля карточки, а не документированный поиск по ID
+  Автозагрузки. `getProducts` принимает `char_filters` с `field` из
+  `getCategoryChars`, но привязка `tag_for_export`/`oldbarcode` к ID
+  Автозагрузки в документации не описана.
+- Публичный `doc.json` без токена вернул HTTP 401 `Missing credentials`; с
+  токеном не запрашивался. Отдельного файла Swagger новее `bazon.txt` в
+  рабочей папке нет.
+- Код: `bazon/autoload.go` — интерфейс `AdResolver`
+  (`ResolveProductID(ctx, autoloadID) (productID, found, err)`).
+  `NewAdResolver("none")` (режим по умолчанию) возвращает «не определён» и не
+  делает сетевых вызовов; `NewAdResolver("documented")` отклоняется ошибкой
+  `ErrAdResolverNotDocumented`, пока документация не подтверждает метод.
+  Неописанные `getAd`/внутренние web-UI запросы не используются: неизвестный
+  метод отклоняется в `policy.go`/`client.go` до сети.
+- Если товар по ID не определён (режим `none`, ошибка резолвера или
+  `getProduct` не вернул карточку), `Service.Handle` возвращает
+  `Outcome{Handled:true, Method:"ad_resolver"|"getProduct", NeedsAdmin:true,
+  AdminReason:"товар по ID автозагрузки не определён"}` без текста ответа;
+  мост не готовит черновик автоматически и показывает администратору причину
+  «товар по ID автозагрузки не определён».
+- Если резолвер вернул `product_id`, используется только документированный
+  `GET /getProduct` (`id*: int`, `with: string[]` = `chars`, `bazon.txt`
+  L1040): из ответа `{"product": ProductCard}` берутся `name`,
+  `chars.condition`/`used`, `price`, `amount`, `reserved`, `by_storages`
+  (`storage_id`, `amount`, `reserved`), `in_storages`, `pictures_urls`; фото
+  передаются в существующий конвейер `collectPartPhotosChecked` →
+  `Outcome.Photos` (мост скачивает и загружает их сам). Живые проверки гипотез
+  не выполнялись: нужны явное согласие пользователя и 3–5 пар «ID
+  Автозагрузки ↔ товар Bazon» (только GET).
+- Исследование и черновик запроса в поддержку:
+  [`docs/bazon-adid-research.md`](docs/bazon-adid-research.md),
+  [`docs/bazon-adid-support-request.md`](docs/bazon-adid-support-request.md).
+
+## Карта кода коннектора и документации
+
+| Код | Что делает | Документация |
+| --- | --- | --- |
+| `config.go` | `LoadConfigFrom`: `BAZON_TOKEN`, `BAZON_BASE_URL`, `BAZON_MODE`, `BAZON_WRITE_CHATS`, `BAZON_CRITICAL_ENABLED`, `BAZON_CONTEXT_RECORDS`; токен не логируется | `bazon.txt` Servers L6/L33, L1616; ответ 401 |
+| `policy.go` | Жёсткие allowlist-ы READ/WRITE/WRITE_CRITICAL, `LevelOf`, `BatchMethods` (только READ, 1–100, без вложенного `batch` и POST-глаголов) | Разделы и endpoint-ы `bazon.txt`; `batch` L4585 |
+| `client.go` | `Read` → GET с query; `Call` → POST JSON/`multipart/form-data`/`batch`; проверка allowlist и write-gates до сети; ошибки и backoff только для чтения | Формат вызовов и ошибок выше; `addProductPictures` L1558, `batch` L4585 |
+| `intents.go` | `detectWriteIntent` / `detectReadIntent`: фразы → документированные методы и параметры; `ExplicitWriteRequest` | Разделы методов ниже |
+| `service.go` | `Service.Handle`: подтверждения, write-gates, autoload, подбор деталей, READ-контекст; подтверждение кода — локальная логика коннектора, не API | Разделы методов ниже; `setProducts` L1678, критические методы L2658–L6251 |
+| `parts.go` | `getPartnames`, `getCarsrc`, `getCarsrcs`, `getProducts` (подбор деталей/доноров/фото); `Product`/`ProductCard` поля | L189, L430, L295, L685; схема `Product` L896–L1025 |
+| `autoload.go` | `AdResolver`, `NewAdResolver`, `handleAutoload`: `getProduct` с `with=chars` для разрешённого товара; при неопределённом товаре — `NeedsAdmin` без черновика | L1040; поиск по ID Автозагрузки — **в документации не описано** |
+| `photos.go` | `collectPartPhotosChecked` и проверка `pictures_urls`; скачивание фото с локальным allowlist хостов | `pictures_urls` L916–919, L1089–1092; формат URL — **в документации не описано** |
+| `context.go` | `FormatContext`: сжатие документированных конвертов и полей для `/chat`, маскирование PII | Ответы 200 методов в `bazon.txt` |
+| `BOT_API.md` / `../bazon.txt` | Карта используемых методов и полей / исходная выгрузка Swagger UI (OAS3) | — |
+
 ## Фото товаров и доноров (photo-link fields)
 
 Поля ссылок на фото документированы в карточках:

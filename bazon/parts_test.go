@@ -118,6 +118,14 @@ func TestPartsDonorSideSwitchAndApprovalLink(t *testing.T) {
 	if !out.Handled || !strings.Contains(out.Reply, "Фара правая") || !strings.Contains(out.Reply, "9 000") || !strings.Contains(out.Reply, "81150-33A70") {
 		t.Fatalf("right headlight reply = %+v", out)
 	}
+	// "есть ли права" is the same side follow-up in customer wording.
+	out = svc.Handle(ctx, Message{DialogID: "avito-1", Text: "есть ли права"})
+	if !out.Handled || !strings.Contains(out.Reply, "Фара правая") || !strings.Contains(out.Reply, "9 000") {
+		t.Fatalf("right headlight follow-up reply = %+v", out)
+	}
+	if strings.Contains(out.Reply, "донор") || strings.Contains(out.Reply, "Донор") {
+		t.Fatalf("customer reply leaks donor jargon: %q", out.Reply)
+	}
 	if strings.Contains(out.Reply, "Фара левая") || strings.Contains(out.Reply, "Бампер") {
 		t.Fatalf("right reply contains wrong option: %q", out.Reply)
 	}
@@ -541,6 +549,102 @@ func photoPartsMock(t *testing.T, productsJSON string) *mockBazon {
 			okJSON(w, `{"error":{"message":"not found"}}`)
 		}
 	})
+}
+
+func TestPartsNoStockReturnsDonorPhotosAndPhotoFollowup(t *testing.T) {
+	const car1 = "https://cdn.example.test/pub/c1884/productphoto/car1.jpg"
+	const car2 = "https://cdn.example.test/pub/c1884/productphoto/car2.jpg"
+	m := newMock(t, func(w http.ResponseWriter, r *http.Request, _ map[string]any) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/getPartnames"):
+			okJSON(w, `{"found":3,"partnames":[
+				{"id":1,"name":"Фара левая"},{"id":2,"name":"Фара правая"},{"id":3,"name":"Бампер передний"}
+			]}`)
+		case strings.HasSuffix(r.URL.Path, "/getCarsrc"):
+			okJSON(w, `{"carsrc":{"id":5,"number":"1001","mark":"Toyota","model":"Camry","year":"2012",`+
+				`"status":"active","pictures_urls":["`+car1+`","`+car2+`"]}}`)
+		case strings.HasSuffix(r.URL.Path, "/getProducts"):
+			okJSON(w, `{"found":0,"products":[]}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			okJSON(w, `{"error":{"message":"unexpected method"}}`)
+		}
+	})
+	svc := newPartsService(t, m, nil)
+	ctx := context.Background()
+
+	out := svc.Handle(ctx, Message{DialogID: "donor-photo", Text: "нужна фара левая на донор 1001", PhotoRequest: PhotoRequestPreview})
+	if !out.Handled || len(out.Photos) != 2 || out.Photos[0] != car1 || out.Photos[1] != car2 {
+		t.Fatalf("no-stock donor photos = %+v", out)
+	}
+	if !strings.Contains(out.Reply, "Фото автомобиля прикрепляю к сообщению.") {
+		t.Fatalf("no-stock donor photo reply = %q", out.Reply)
+	}
+	if strings.Contains(strings.ToLower(out.Reply), "донор") {
+		t.Fatalf("no-stock reply leaks donor jargon: %q", out.Reply)
+	}
+
+	calls := m.count()
+	out = svc.Handle(ctx, Message{DialogID: "donor-photo", Text: "покажи фото донора", PhotoRequest: PhotoRequestPreview})
+	if !out.Handled || len(out.Photos) != 2 || out.Photos[0] != car1 {
+		t.Fatalf("donor photo follow-up = %+v", out)
+	}
+	if strings.Contains(out.Reply, "свободных в наличии") {
+		t.Fatalf("photo follow-up repeated the no-stock answer: %q", out.Reply)
+	}
+	if m.count() != calls {
+		t.Fatalf("donor photo follow-up made %d new Bazon calls", m.count()-calls)
+	}
+}
+
+func TestPartsArticleResolvesDonorThenChecksOtherPart(t *testing.T) {
+	var searchArticle string
+	m := newMock(t, func(w http.ResponseWriter, r *http.Request, _ map[string]any) {
+		q := r.URL.Query()
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/getPartnames"):
+			okJSON(w, `{"found":3,"partnames":[
+				{"id":1,"name":"Фара левая"},{"id":2,"name":"Фара правая"},{"id":3,"name":"Бампер передний"}
+			]}`)
+		case strings.HasSuffix(r.URL.Path, "/getProducts"):
+			if q.Get("search_by_part_number") != "" {
+				searchArticle = q.Get("search_by_part_number")
+				okJSON(w, `{"found":1,"products":[`+rightCardJSON(21, "Фара правая A", 9000)+`]}`)
+				return
+			}
+			okJSON(w, `{"found":1,"products":[`+rightCardJSON(22, "Фара правая B", 9500)+`]}`)
+		case strings.HasSuffix(r.URL.Path, "/getCarsrc"):
+			if q.Get("number") != "1001" {
+				w.WriteHeader(http.StatusNotFound)
+				okJSON(w, `{"error":{"message":"not found"}}`)
+				return
+			}
+			okJSON(w, `{"carsrc":{"id":5,"number":"1001","mark":"Toyota","model":"Camry","year":"2012","status":"active"}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			okJSON(w, `{"error":{"message":"unexpected method"}}`)
+		}
+	})
+	svc := newPartsService(t, m, nil)
+	ctx := context.Background()
+
+	out := svc.Handle(ctx, Message{DialogID: "article-ctx", Text: "есть ли права 81150-33A70", PhotoRequest: PhotoRequestNone})
+	if !out.Handled || !strings.Contains(out.Reply, "Фара правая B") || !strings.Contains(out.Reply, "9 500") {
+		t.Fatalf("article follow-up reply = %+v", out)
+	}
+	if strings.ToUpper(searchArticle) != "81150-33A70" {
+		t.Fatalf("article lookup search_by_part_number = %q, want 81150-33A70", searchArticle)
+	}
+	last := m.last()
+	if !strings.HasSuffix(last.Path, "/getProducts") || last.Query.Get("carsrc_number") != "1001" {
+		t.Fatalf("other-part lookup did not use the donor resolved from the article: %+v", last.Query)
+	}
+}
+
+func rightCardJSON(id int, name string, price int) string {
+	return fmt.Sprintf(`{"id":%d,"name":%s,"price":%d,"amount":1,"reserved":0,"pictures_urls":[],`+
+		`"chars":{"condition":"Б/у, оригинал","chars_part":{"partname_id":2,"partname_name":"Фара правая",`+
+		`"carsrc":"1001","front_back":"front","left_right":"right","mfrnumber":"81150-33A70","manufacturer":"Toyota"}}}`, id, jsonString(name), price)
 }
 
 func jsonString(s string) string {

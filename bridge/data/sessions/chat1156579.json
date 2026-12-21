@@ -1,0 +1,80 @@
+{
+  "dialog_id": "chat1156579",
+  "user_id": "9",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20014583",
+      "message_id": 20014583,
+      "event_id": 255,
+      "text": "Продаёте ❓",
+      "time": "2026-12-21T04:07:07.0981952+03:00"
+    },
+    {
+      "id": "20015109",
+      "message_id": 20015109,
+      "event_id": 301,
+      "text": "продаем",
+      "time": "2026-12-21T10:10:49.0358725+03:00"
+    },
+    {
+      "id": "20015111",
+      "message_id": 20015111,
+      "event_id": 303,
+      "text": "хотели купить ?",
+      "time": "2026-12-21T10:10:49.7810493+03:00"
+    },
+    {
+      "id": "20015169",
+      "message_id": 20015169,
+      "event_id": 317,
+      "text": "!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nСпасибо за обращение в центр продаж б/у запчастей. \n\nНа основе Вашего обращения - присвоен номер №1203275 на перечисленные Вами детали.\nТел. Ramin Ibragimov - Центр продаж БУ запчастей (AVITO) - Фара передняя левая JAC J7 2019-2023\n\n!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nАдрес: Долгопрудный, Транспортный проезд , 11. \nСсылка для навигатора: \n[URL]https://yandex.ru/navi/-/CHAlqB8g[/URL]\n\nГрафик работы: \nПн-Пт с 9:30 до 19:00\nСб-Вс с 10:00 до 19:00",
+      "time": "2026-12-21T10:10:51.1706866+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-1",
+    "created_at": "2026-12-21T04:09:37.3547653+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "stale": true,
+    "rules_checked": true,
+    "error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 1,
+  "last_message_at": "2026-12-21T10:10:51.1706866+03:00",
+  "updated_at": "2026-12-21T10:10:51.2713278+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

@@ -1,0 +1,144 @@
+{
+  "dialog_id": "chat1156745",
+  "user_id": "7",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20018021",
+      "message_id": 20018021,
+      "event_id": 807,
+      "text": "посмотрите",
+      "time": "2026-12-21T13:10:07.5038546+03:00"
+    },
+    {
+      "id": "20018053",
+      "message_id": 20018053,
+      "event_id": 813,
+      "text": "!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nСпасибо за обращение в центр продаж б/у запчастей. \n\nНа основе Вашего обращения - присвоен номер №1203433 на перечисленные Вами детали.\nТел. Макс Архипов - BuDetaliHome (AVITO) - Абсорбер переднего бампера Skoda Rapid 2 OEM 60U807248C\n\n!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nАдрес: Долгопрудный, Транспортный проезд , 11. \nСсылка для навигатора: \n[URL]https://yandex.ru/navi/-/CHAlqB8g[/URL]\n\nГрафик работы: \nПн-Пт с 9:30 до 19:00\nСб-Вс с 10:00 до 19:00",
+      "time": "2026-12-21T13:14:53.8417451+03:00"
+    },
+    {
+      "id": "20018075",
+      "message_id": 20018075,
+      "event_id": 815,
+      "text": "а есть ли возможность отправить в СПб?",
+      "time": "2026-12-21T13:17:21.5560877+03:00"
+    },
+    {
+      "id": "20018077",
+      "message_id": 20018077,
+      "event_id": 817,
+      "text": "да через сдек",
+      "time": "2026-12-21T13:17:28.0944556+03:00"
+    },
+    {
+      "id": "20018079",
+      "message_id": 20018079,
+      "event_id": 819,
+      "text": "сможем отправить",
+      "time": "2026-12-21T13:17:31.3359209+03:00"
+    },
+    {
+      "id": "20018175",
+      "message_id": 20018175,
+      "event_id": 847,
+      "text": "Хорошо, а как оформить заказ?",
+      "time": "2026-12-21T13:37:26.781137+03:00"
+    },
+    {
+      "id": "20018179",
+      "message_id": 20018179,
+      "event_id": 849,
+      "text": "QR-Код для оплаты заказа:\n\nПолучатель: TRIAPARTS.\n\nqr.nspk.ru/...00000000010\u0026crc=D78E\n.\n!!!+500р ДОСТАВКА КУРЬЕРОМ ДО Терминала транспортных компаний в городе отправителя Деловые линии / ПЭК / СДЭК / ЖЕЛДОРЭКСПЕДИЦИЯ / КИТ!!!\n\nВАЖНО!!!\nЗАПЧАСТИ БУ ВОЗВРАТУ НЕ ПОДЛЕЖАТ!\nЗа стоимость перевозки, сроки и сохранность груза ответственность несет транспортная компания и покупатель, не продавец!\nВсе претензии о перевозке детали принимаются сразу при получении товара в транспортной компании.\nВсю необходимую документацию, требуемую для оформления претензии, готовы выслать по запросу.\nВсе затраты по перевозке оплачивает покупатель.\n\nДля отправки транспортной компанией в регион от Вас понадобятся:\n\n-ФИО*\n-Серия и номер паспорта\n-Город доставки (Область)*\n-Номер телефона*\n-Фото/скриншот чека об оплате*\n\n*- Обязательны к заполнению",
+      "time": "2026-12-21T13:38:05.6119318+03:00"
+    },
+    {
+      "id": "20018187",
+      "message_id": 20018187,
+      "event_id": 853,
+      "text": "пришлите чек после оплаты и данные для ТК",
+      "time": "2026-12-21T13:38:28.4134844+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-9",
+    "created_at": "2026-12-21T13:12:21.3243919+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "stale": true,
+    "rules_checked": true,
+    "error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 9,
+  "last_message_at": "2026-12-21T13:38:28.4134844+03:00",
+  "updated_at": "2026-12-21T13:38:28.4541195+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+}

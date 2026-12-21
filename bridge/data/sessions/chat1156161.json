@@ -1,0 +1,40 @@
+{
+  "dialog_id": "chat1156161",
+  "user_id": "560249",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20014701",
+      "message_id": 20014701,
+      "event_id": 267,
+      "text": "Оформлен заказ: 70000000595439607\n\nСлужба доставки: ПЭК\nНомер для отслеживания: 999970503189\nНомер для транспортной компании: 999970503189\n\n1) [URL=https://www.avito.ru/8432388233]Капот Renault Logan 2 L8 рестайлинг 2018-2022[/URL]; 1 шт; 8900 руб.; всего: 8900 руб.; артикул: bz159409;",
+      "time": "2026-12-21T06:28:21.0487478+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-1",
+    "created_at": "2026-12-21T06:30:51.4220342+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "rules_checked": true,
+    "error": "part 3: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 1,
+  "last_message_at": "2026-12-21T06:28:21.0487478+03:00",
+  "updated_at": "2026-12-21T06:30:51.4220342+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 3: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

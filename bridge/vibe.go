@@ -17,10 +17,13 @@ import (
 
 // Vibe API endpoint paths. The host and scheme come from VIBE_API_BASE_URL.
 const (
-	pathBots       = "/v1/bots"
-	pathBotEvents  = "/v1/bots/%d/events"
-	pathBotMessage = "/v1/bots/%d/messages"
-	pathBotFiles   = "/v1/bots/%d/files"
+	pathBots         = "/v1/bots"
+	pathBotEvents    = "/v1/bots/%d/events"
+	pathBotMessage   = "/v1/bots/%d/messages"
+	pathBotFiles     = "/v1/bots/%d/files"
+	pathBotChats     = "/v1/bots/%d/chats"
+	pathBotChat      = "/v1/bots/%d/chats/%s"
+	pathBotChatUsers = "/v1/bots/%d/chats/%s/users"
 )
 
 // maxAPIBody bounds every response body the client reads.
@@ -439,6 +442,261 @@ func (c *VibeClient) SendMessage(ctx context.Context, botID int64, dialogID, tex
 
 	_, err := c.do(ctx, http.MethodPost, fmt.Sprintf(pathBotMessage, botID), nil, payload)
 	return err
+}
+
+// ChatCreateFields is the "fields" object of POST /v1/bots/:botId/chats.
+type ChatCreateFields struct {
+	Title       string  `json:"title,omitempty"`
+	Description string  `json:"description,omitempty"`
+	Color       string  `json:"color,omitempty"`
+	Avatar      string  `json:"avatar,omitempty"`
+	UserIDs     []int64 `json:"userIds,omitempty"`
+	OwnerID     int64   `json:"ownerId,omitempty"`
+	Message     string  `json:"message,omitempty"`
+}
+
+// BotChat is the chat object returned by the bot chat endpoints.
+type BotChat struct {
+	ID          int64             `json:"id"`
+	DialogID    string            `json:"dialogId"`
+	Name        string            `json:"name"`
+	Description string            `json:"description"`
+	Owner       int64             `json:"owner"`
+	Type        string            `json:"type"`
+	Role        string            `json:"role"`
+	Color       string            `json:"color"`
+	ManagerList []int64           `json:"managerList"`
+	UserCounter int               `json:"userCounter"`
+	Permissions map[string]string `json:"permissions"`
+}
+
+// ChatUsersWarning is the non-fatal warning returned when Bitrix24 did not
+// add every requested user to a group chat. A successful response without
+// this warning still does not prove every user was added; verify with
+// ListChatUsers when the roster matters.
+type ChatUsersWarning struct {
+	Code         string  `json:"code"`
+	Message      string  `json:"message"`
+	NotAdded     []int64 `json:"notAdded"`
+	AddedAtLeast int     `json:"addedAtLeast"`
+}
+
+// ChatAddUsersResult is the decoded result of adding users to a bot chat.
+type ChatAddUsersResult struct {
+	Result  bool
+	Warning *ChatUsersWarning
+}
+
+// BotChatUser is one participant from GET /v1/bots/:botId/chats/:dialogId/users.
+type BotChatUser struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Active   bool   `json:"active"`
+	Extranet bool   `json:"extranet"`
+	Bot      bool   `json:"bot"`
+	Type     string `json:"type"`
+	Status   string `json:"status"`
+}
+
+type chatAPIError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func decodeChatAPIError(e *chatAPIError) error {
+	if e == nil || (strings.TrimSpace(e.Code) == "" && strings.TrimSpace(e.Message) == "") {
+		return nil
+	}
+	return fmt.Errorf("vibe api: %s: %s", e.Code, e.Message)
+}
+
+// chatDialogPathID accepts the dialogId forms documented for bot chats
+// (group "chatXXX" and numeric personal dialogs) and rejects path syntax.
+func chatDialogPathID(dialogID string) (string, error) {
+	dialogID = strings.TrimSpace(dialogID)
+	if dialogID == "" || len(dialogID) > 100 {
+		return "", errors.New("dialogId is required")
+	}
+	for _, r := range dialogID {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			continue
+		}
+		return "", fmt.Errorf("dialogId %q has invalid characters", dialogID)
+	}
+	return dialogID, nil
+}
+
+// normalizePositiveIDs validates and de-duplicates user IDs in order.
+func normalizePositiveIDs(ids []int64) ([]int64, error) {
+	if len(ids) == 0 {
+		return nil, errors.New("userIds is required")
+	}
+	seen := make(map[int64]struct{}, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			return nil, fmt.Errorf("userIds must contain positive integers, got %d", id)
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// CreateChat creates a group chat on behalf of the bot (POST /v1/bots/:botId/chats).
+// Without OwnerID the bot becomes the chat owner with full owner rights. The
+// returned warning reports requested users Bitrix24 did not add, when present.
+func (c *VibeClient) CreateChat(ctx context.Context, botID int64, fields ChatCreateFields) (BotChat, *ChatUsersWarning, error) {
+	if botID <= 0 {
+		return BotChat{}, nil, errors.New("botId must be positive")
+	}
+	if len(fields.UserIDs) > 0 {
+		ids, err := normalizePositiveIDs(fields.UserIDs)
+		if err != nil {
+			return BotChat{}, nil, err
+		}
+		fields.UserIDs = ids
+	}
+	if fields.OwnerID < 0 {
+		return BotChat{}, nil, errors.New("ownerId must be positive")
+	}
+	payload := struct {
+		Fields ChatCreateFields `json:"fields"`
+	}{Fields: fields}
+	data, err := c.do(ctx, http.MethodPost, fmt.Sprintf(pathBotChats, botID), nil, payload)
+	if err != nil {
+		return BotChat{}, nil, err
+	}
+	var env struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Chat BotChat `json:"chat"`
+		} `json:"data"`
+		Warning *ChatUsersWarning `json:"warning"`
+		Error   *chatAPIError     `json:"error"`
+	}
+	if err := json.Unmarshal(data, &env); err != nil {
+		return BotChat{}, nil, fmt.Errorf("decode chat response: %w", err)
+	}
+	if err := decodeChatAPIError(env.Error); err != nil {
+		return BotChat{}, nil, err
+	}
+	if strings.TrimSpace(env.Data.Chat.DialogID) == "" {
+		return BotChat{}, nil, errors.New("create chat response has no data.chat.dialogId")
+	}
+	return env.Data.Chat, env.Warning, nil
+}
+
+// GetChat fetches one bot chat (GET /v1/bots/:botId/chats/:dialogId).
+func (c *VibeClient) GetChat(ctx context.Context, botID int64, dialogID string) (BotChat, error) {
+	if botID <= 0 {
+		return BotChat{}, errors.New("botId must be positive")
+	}
+	pathID, err := chatDialogPathID(dialogID)
+	if err != nil {
+		return BotChat{}, err
+	}
+	data, err := c.do(ctx, http.MethodGet, fmt.Sprintf(pathBotChat, botID, pathID), nil, nil)
+	if err != nil {
+		return BotChat{}, err
+	}
+	var env struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Chat BotChat `json:"chat"`
+		} `json:"data"`
+		Error *chatAPIError `json:"error"`
+	}
+	if err := json.Unmarshal(data, &env); err != nil {
+		return BotChat{}, fmt.Errorf("decode chat response: %w", err)
+	}
+	if err := decodeChatAPIError(env.Error); err != nil {
+		return BotChat{}, err
+	}
+	if strings.TrimSpace(env.Data.Chat.DialogID) == "" {
+		return BotChat{}, errors.New("chat response has no data.chat.dialogId")
+	}
+	return env.Data.Chat, nil
+}
+
+// AddChatUsers adds users to a group chat (POST /v1/bots/:botId/chats/:dialogId/users).
+// A nil-error response can still carry Warning with the users Bitrix24 did not add.
+func (c *VibeClient) AddChatUsers(ctx context.Context, botID int64, dialogID string, userIDs []int64) (ChatAddUsersResult, error) {
+	if botID <= 0 {
+		return ChatAddUsersResult{}, errors.New("botId must be positive")
+	}
+	pathID, err := chatDialogPathID(dialogID)
+	if err != nil {
+		return ChatAddUsersResult{}, err
+	}
+	ids, err := normalizePositiveIDs(userIDs)
+	if err != nil {
+		return ChatAddUsersResult{}, err
+	}
+	payload := struct {
+		UserIDs []int64 `json:"userIds"`
+	}{UserIDs: ids}
+	data, err := c.do(ctx, http.MethodPost, fmt.Sprintf(pathBotChatUsers, botID, pathID), nil, payload)
+	if err != nil {
+		return ChatAddUsersResult{}, err
+	}
+	var env struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Result bool `json:"result"`
+		} `json:"data"`
+		Warning *ChatUsersWarning `json:"warning"`
+		Error   *chatAPIError     `json:"error"`
+	}
+	if err := json.Unmarshal(data, &env); err != nil {
+		return ChatAddUsersResult{}, fmt.Errorf("decode add users response: %w", err)
+	}
+	if err := decodeChatAPIError(env.Error); err != nil {
+		return ChatAddUsersResult{}, err
+	}
+	res := ChatAddUsersResult{Result: env.Data.Result, Warning: env.Warning}
+	if env.Warning == nil && !env.Data.Result {
+		return res, errors.New("add chat users response has data.result=false without warning")
+	}
+	return res, nil
+}
+
+// ListChatUsers lists participants of a bot chat (GET /v1/bots/:botId/chats/:dialogId/users).
+// limit 0 uses the API default; otherwise it must be between 1 and 200.
+func (c *VibeClient) ListChatUsers(ctx context.Context, botID int64, dialogID string, limit int) ([]BotChatUser, error) {
+	if botID <= 0 {
+		return nil, errors.New("botId must be positive")
+	}
+	pathID, err := chatDialogPathID(dialogID)
+	if err != nil {
+		return nil, err
+	}
+	if limit < 0 || limit > 200 {
+		return nil, fmt.Errorf("limit must be between 0 and 200, got %d", limit)
+	}
+	var query url.Values
+	if limit > 0 {
+		query = url.Values{"limit": []string{strconv.Itoa(limit)}}
+	}
+	data, err := c.do(ctx, http.MethodGet, fmt.Sprintf(pathBotChatUsers, botID, pathID), query, nil)
+	if err != nil {
+		return nil, err
+	}
+	var env struct {
+		Success bool          `json:"success"`
+		Data    []BotChatUser `json:"data"`
+		Error   *chatAPIError `json:"error"`
+	}
+	if err := json.Unmarshal(data, &env); err != nil {
+		return nil, fmt.Errorf("decode chat users response: %w", err)
+	}
+	if err := decodeChatAPIError(env.Error); err != nil {
+		return nil, err
+	}
+	return env.Data, nil
 }
 
 // SendFile uploads one file as a chat message through POST /v1/bots/:botId/files.

@@ -1,0 +1,57 @@
+{
+  "dialog_id": "chat1156737",
+  "user_id": "9",
+  "state": "idle",
+  "draft": {
+    "id": "draft-4",
+    "created_at": "2026-12-21T12:26:17.0147722+03:00",
+    "parts": [
+      {
+        "id": "p4-1",
+        "index": 1,
+        "question": "Добрый день в наличии",
+        "text": "Добрый день! бампер в наличии",
+        "source": "history",
+        "status": "sent",
+        "sent_at": "2026-12-21T12:27:17.4475095+03:00",
+        "covers": [
+          "20017505",
+          "20017507"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 4,
+  "last_message_at": "2026-12-21T12:26:16.7579534+03:00",
+  "updated_at": "2026-12-21T12:27:17.7467725+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

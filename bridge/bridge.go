@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"chatbot/bazon"
@@ -113,6 +114,12 @@ type Bridge struct {
 	// Clients receive nothing in this mode. ADMIN_DIALOG_ID must be set.
 	AdminDialogID string
 	AdminTestMode bool
+
+	// adminNotes holds the latest incoming questions and event context per
+	// client dialog so test mode can send one combined admin message with the
+	// question, the bot answer and the listing/context visible in the event.
+	adminMu    sync.Mutex
+	adminNotes map[string]*adminDialogNote
 }
 
 // adminTestTarget returns the admin dialog when test mode is enabled. It is
@@ -128,53 +135,220 @@ func (b *Bridge) adminTestTarget() (string, error) {
 	return target, nil
 }
 
-func formatTestIncoming(dialogID, userID, channel, text string) string {
-	var b strings.Builder
-	b.WriteString("[ТЕСТОВЫЙ РЕЖИМ] Копия входящего сообщения клиента (клиенту не отправлено)")
-	fmt.Fprintf(&b, "\nДиалог: %s", dialogID)
-	if userID != "" {
-		fmt.Fprintf(&b, "\nПользователь: %s", userID)
-	}
-	if channel != "" {
-		fmt.Fprintf(&b, "\nКанал: %s", channel)
-	}
-	b.WriteString("\n\n")
-	b.WriteString(text)
-	return b.String()
+// adminIncomingNote is one client message remembered for the combined
+// test-mode notification.
+type adminIncomingNote struct {
+	UserID string
+	Text   string
+	Time   time.Time
 }
 
-func formatTestReply(dialogID, channel, text string) string {
-	var b strings.Builder
-	b.WriteString("[ТЕСТОВЫЙ РЕЖИМ] Ответ бота (клиенту не отправлено)")
-	fmt.Fprintf(&b, "\nДиалог: %s", dialogID)
-	if channel != "" {
-		fmt.Fprintf(&b, "\nКанал: %s", channel)
-	}
-	b.WriteString("\n\n")
-	b.WriteString(text)
-	return b.String()
+// adminDialogNote is the per-dialog test-mode state: unanswered incoming
+// messages and the latest listing/event context.
+type adminDialogNote struct {
+	UserID   string
+	Incoming []adminIncomingNote
+	Context  map[string]any
 }
 
-// forwardIncomingToAdmin sends an admin copy of a client message in test mode.
-// Outside test mode it is a no-op.
-func (b *Bridge) forwardIncomingToAdmin(ctx context.Context, dialogID, userID, text string) error {
-	target, err := b.adminTestTarget()
-	if err != nil || target == "" {
-		return err
-	}
-	// A message written by the administrator in ADMIN_DIALOG_ID is already an
-	// admin request; echoing it back as a "client copy" would only clutter the
-	// same chat. It is still processed and answered directly in that chat.
-	if strings.TrimSpace(dialogID) == target {
-		b.logf("admin test mode: request in admin dialog %s accepted as admin request", target)
+// adminSendMeta carries per-reply information into the combined admin message.
+type adminSendMeta struct {
+	UserID   string
+	Source   string
+	Question string
+	Context  map[string]any
+}
+
+var adminContextKeys = []string{
+	"chat_name", "chat_type", "chat_description", "autoload_id",
+	"chat_entity_type", "chat_entity_id", "chat_entity_link",
+	"chat_entity_data1", "chat_entity_data2", "chat_entity_data3",
+	"channel", "language", "user_name", "user_first_name", "user_last_name",
+	"dialog_id", "chat_id", "user_id",
+}
+
+func copyAdminContext(in map[string]any) map[string]any {
+	if len(in) == 0 {
 		return nil
 	}
-	msg := formatTestIncoming(dialogID, userID, b.dialogChannel(dialogID), text)
-	if err := b.sendText(ctx, target, msg); err != nil {
-		return err
+	out := make(map[string]any, len(adminContextKeys))
+	for _, k := range adminContextKeys {
+		if v, ok := in[k]; ok {
+			out[k] = v
+		}
 	}
-	b.logf("admin test mode: incoming copy for dialog %s sent to admin dialog %s", dialogID, target)
-	return nil
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// rememberAdminIncoming records a client message and its extracted event
+// context in test mode. The admin message is sent later, combined with the
+// bot answer, so clients never receive anything and admins get one message
+// instead of separate incoming/answer copies.
+func (b *Bridge) rememberAdminIncoming(dialogID, userID, text string, ctx map[string]any) {
+	if b == nil || !b.AdminTestMode {
+		return
+	}
+	target, err := b.adminTestTarget()
+	if err != nil || target == "" {
+		return
+	}
+	dialogID = strings.TrimSpace(dialogID)
+	if dialogID == "" || dialogID == target {
+		return
+	}
+	b.adminMu.Lock()
+	if b.adminNotes == nil {
+		b.adminNotes = make(map[string]*adminDialogNote)
+	}
+	st := b.adminNotes[dialogID]
+	if st == nil {
+		st = &adminDialogNote{}
+		b.adminNotes[dialogID] = st
+	}
+	st.Incoming = append(st.Incoming, adminIncomingNote{
+		UserID: strings.TrimSpace(userID),
+		Text:   strings.TrimSpace(text),
+		Time:   time.Now(),
+	})
+	if len(st.Incoming) > 20 {
+		st.Incoming = st.Incoming[len(st.Incoming)-20:]
+	}
+	if u := strings.TrimSpace(userID); u != "" {
+		st.UserID = u
+	}
+	if len(ctx) > 0 {
+		st.Context = copyAdminContext(ctx)
+	}
+	b.adminMu.Unlock()
+	b.logf("admin test mode: incoming noted for dialog %s (combined notification sent with reply)", dialogID)
+}
+
+// consumeAdminIncoming returns and clears the unanswered incoming texts while
+// keeping the latest context available for follow-up answer parts.
+func (b *Bridge) consumeAdminIncoming(dialogID string) (question, userID string, ctx map[string]any) {
+	if b == nil {
+		return "", "", nil
+	}
+	b.adminMu.Lock()
+	defer b.adminMu.Unlock()
+	st := b.adminNotes[strings.TrimSpace(dialogID)]
+	if st == nil {
+		return "", "", nil
+	}
+	texts := make([]string, 0, len(st.Incoming))
+	for _, n := range st.Incoming {
+		if n.Text != "" {
+			texts = append(texts, n.Text)
+		}
+	}
+	question = strings.Join(texts, "\n")
+	userID = st.UserID
+	ctx = copyAdminContext(st.Context)
+	st.Incoming = nil
+	return question, userID, ctx
+}
+
+func adminCtxString(ctx map[string]any, key string) string {
+	if ctx == nil {
+		return ""
+	}
+	if s, ok := ctx[key].(string); ok {
+		return strings.TrimSpace(s)
+	}
+	return ""
+}
+
+// formatAdminCombined builds the single test-mode admin message: client
+// question, bot answer and the listing/context visible in the event.
+func (b *Bridge) formatAdminCombined(dialogID, answer string, meta adminSendMeta) string {
+	storedQuestion, storedUser, storedCtx := b.consumeAdminIncoming(dialogID)
+	question := strings.TrimSpace(meta.Question)
+	if question == "" {
+		question = storedQuestion
+	}
+	userID := strings.TrimSpace(meta.UserID)
+	if userID == "" {
+		userID = storedUser
+	}
+	ctx := meta.Context
+	if len(ctx) == 0 {
+		ctx = storedCtx
+	}
+	if question == "" {
+		question = "(вопрос не сохранён)"
+	}
+	channel := firstNonEmpty(adminCtxString(ctx, "channel"), b.dialogChannel(dialogID))
+	userName := firstNonEmpty(
+		adminCtxString(ctx, "user_name"),
+		strings.TrimSpace(adminCtxString(ctx, "user_first_name")+" "+adminCtxString(ctx, "user_last_name")),
+	)
+
+	var out strings.Builder
+	out.WriteString("[ТЕСТОВЫЙ РЕЖИМ] Клиенту не отправлено")
+	fmt.Fprintf(&out, "\nДиалог: %s", dialogID)
+	if userID != "" {
+		if userName != "" && userName != userID {
+			fmt.Fprintf(&out, "\nПользователь: %s (id %s)", userName, userID)
+		} else {
+			fmt.Fprintf(&out, "\nПользователь: %s", userID)
+		}
+	} else if userName != "" {
+		fmt.Fprintf(&out, "\nПользователь: %s", userName)
+	}
+	if channel != "" {
+		fmt.Fprintf(&out, "\nКанал: %s", channel)
+	}
+	if v := adminCtxString(ctx, "chat_name"); v != "" {
+		fmt.Fprintf(&out, "\nЧат/объявление: %s", v)
+	}
+	if v := adminCtxString(ctx, "chat_type"); v != "" {
+		fmt.Fprintf(&out, "\nТип чата: %s", v)
+	}
+	if v := adminCtxString(ctx, "chat_description"); v != "" {
+		fmt.Fprintf(&out, "\nОписание чата: %s", v)
+	}
+	if v := adminCtxString(ctx, "autoload_id"); v != "" {
+		fmt.Fprintf(&out, "\nID товара из Автозагрузки: %s", v)
+	}
+	entityType := adminCtxString(ctx, "chat_entity_type")
+	entityID := adminCtxString(ctx, "chat_entity_id")
+	entityLink := adminCtxString(ctx, "chat_entity_link")
+	if entityType != "" || entityID != "" {
+		parts := make([]string, 0, 2)
+		if entityType != "" {
+			parts = append(parts, "type="+entityType)
+		}
+		if entityID != "" {
+			parts = append(parts, "id="+entityID)
+		}
+		fmt.Fprintf(&out, "\nСущность чата: %s", strings.Join(parts, " "))
+	}
+	if entityLink != "" {
+		fmt.Fprintf(&out, "\nСсылка сущности: %s", entityLink)
+	}
+	data := make([]string, 0, 3)
+	for _, k := range []string{"chat_entity_data1", "chat_entity_data2", "chat_entity_data3"} {
+		if v := adminCtxString(ctx, k); v != "" {
+			data = append(data, v)
+		}
+	}
+	if len(data) > 0 {
+		fmt.Fprintf(&out, "\nДанные объявления: %s", strings.Join(data, " | "))
+	}
+	if v := adminCtxString(ctx, "language"); v != "" {
+		fmt.Fprintf(&out, "\nЯзык: %s", v)
+	}
+	if src := strings.TrimSpace(meta.Source); src != "" {
+		fmt.Fprintf(&out, "\nИсточник ответа: %s", src)
+	}
+	out.WriteString("\n\nВопрос клиента:\n")
+	out.WriteString(question)
+	out.WriteString("\n\nОтвет бота:\n")
+	out.WriteString(strings.TrimSpace(answer))
+	return out.String()
 }
 
 // dialogChannel maps a dialog to its channel. Channel is a local routing
@@ -225,13 +399,15 @@ func (b *Bridge) Handle(ctx context.Context, ev Event) error {
 		b.logf("skip event %d: already processed", ev.EventID)
 		return nil
 	}
-	if err := b.forwardIncomingToAdmin(ctx, dialogID, userIDFor(ev), text); err != nil {
-		b.logf("admin test incoming copy failed for dialog %s: %v", dialogID, err)
-	}
-
 	channel := b.dialogChannel(dialogID)
+	eventCtx := extractRequestContextFor(ev, nil, channel)
+	if b.AdminTestMode {
+		b.rememberAdminIncoming(dialogID, userIDFor(ev), text, eventCtx)
+	}
+	autoloadID, _ := eventCtx["autoload_id"].(string)
+
 	profile := b.Rules.For(dialogID, channel)
-	ans, err := b.answerWith(ctx, b.DB, userIDFor(ev), dialogID, channel, profile, text)
+	ans, err := b.answerWithHintAutoload(ctx, b.DB, userIDFor(ev), dialogID, channel, profile, text, "", autoloadID)
 	if err != nil {
 		return err
 	}
@@ -239,14 +415,15 @@ func (b *Bridge) Handle(ctx context.Context, ev Event) error {
 	originalReply := reply
 	source := ans.Source
 	terms := ans.Terms
-	if strings.TrimSpace(reply) == "" {
-		return nil
-	}
 	if ans.NeedsAdmin {
 		b.alertAdmin(ctx, AdminAlert{
 			Kind: "needs_admin", DialogID: dialogID, Channel: channel,
-			UserID: userIDFor(ev), Source: source, Draft: reply, Err: ans.AdminReason,
+			UserID: userIDFor(ev), Source: source, Question: text,
+			Draft: reply, Err: ans.AdminReason,
 		})
+		return nil
+	}
+	if strings.TrimSpace(reply) == "" {
 		return nil
 	}
 	// Every draft is checked in code before it can be sent. A hard violation
@@ -265,9 +442,15 @@ func (b *Bridge) Handle(ctx context.Context, ev Event) error {
 	if b.Learn != nil {
 		b.Learn.RecordCandidates(userIDFor(ev), text, terms)
 	}
-	if err := b.send(ctx, dialogID, reply); err != nil {
+	if err := b.sendWithMeta(ctx, dialogID, reply, adminSendMeta{
+		UserID: userIDFor(ev), Source: source, Question: text,
+	}); err != nil {
 		return fmt.Errorf("send message to %s: %w", dialogID, err)
 	}
+	// Photos describe the original drafted answer. If hard bot rules forced a
+	// regeneration, the shipped text is different and the old photos must not
+	// be attached. (A blocked draft returned above; channel-policy refusals
+	// already drop ans.Photos in channelAnswer.)
 	if len(ans.Photos) > 0 && strings.TrimSpace(reply) == strings.TrimSpace(originalReply) {
 		b.sendPhotos(ctx, dialogID, ans.Photos)
 	}
@@ -314,6 +497,12 @@ func (b *Bridge) channelAnswer(dialogID, channel, source, reply string, terms []
 // hint. The hint is appended only to the chatbot prompt; catalog/Bazon paths
 // keep using the original question.
 func (b *Bridge) answerWithHint(ctx context.Context, reader dbapi.Reader, userID, dialogID, channel string, profile rules.Profile, text, hint string) (Answer, error) {
+	return b.answerWithHintAutoload(ctx, reader, userID, dialogID, channel, profile, text, hint, "")
+}
+
+// answerWithHintAutoload is answerWithHint plus the autoload ID extracted from
+// the real chat description (empty when absent).
+func (b *Bridge) answerWithHintAutoload(ctx context.Context, reader dbapi.Reader, userID, dialogID, channel string, profile rules.Profile, text, hint, autoloadID string) (Answer, error) {
 	_ = reader // DB reads, when configured, are read-only by construction.
 	bazonContext := ""
 	if b.Bazon != nil {
@@ -326,6 +515,7 @@ func (b *Bridge) answerWithHint(ctx context.Context, reader dbapi.Reader, userID
 			AllowPII:          profile.AllowPII,
 			PhotoRequest:      b.photoRequestFor(text),
 			PhotoFollowupOnly: b.photoFollowupOnly(text),
+			AutoloadID:        autoloadID,
 		})
 		if out.Err != nil {
 			// The connector already records method/level/dialog/status/duration;
@@ -333,6 +523,11 @@ func (b *Bridge) answerWithHint(ctx context.Context, reader dbapi.Reader, userID
 			b.logf("bazon %s failed", out.Method)
 		}
 		if out.Handled {
+			if out.NeedsAdmin && strings.TrimSpace(out.Reply) == "" {
+				// No draft is prepared for an undetermined product; the
+				// administrator receives the exact reason instead.
+				return Answer{Source: "bazon", NeedsAdmin: true, AdminReason: out.AdminReason}, nil
+			}
 			if strings.TrimSpace(out.Reply) != "" {
 				reply, _ := profile.Review(text, out.Reply)
 				photos, rawCount := b.remainingPhotos(dialogID, out.Photos)
@@ -663,30 +858,38 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 }
 
 // send delivers text with a small retry budget. In ADMIN_TEST_MODE it
-// redirects the reply to ADMIN_DIALOG_ID and labels the original dialog so the
-// client never receives the message. Only transient API errors are repeated; a
-// delivery retry may duplicate a message, which is preferable to silently
-// dropping an answer.
+// redirects replies to ADMIN_DIALOG_ID, combining the client question, bot
+// answer and event listing/context into one message; the client never
+// receives the message. Only transient API errors are repeated; a delivery
+// retry may duplicate a message, which is preferable to silently dropping an
+// answer.
 func (b *Bridge) send(ctx context.Context, dialogID, text string) error {
+	return b.sendWithMeta(ctx, dialogID, text, adminSendMeta{})
+}
+
+// sendWithMeta delivers one text reply. In admin test mode a reply for a
+// client dialog is combined with the client question, answer source and event
+// context into one message to ADMIN_DIALOG_ID; a request written directly in
+// ADMIN_DIALOG_ID gets a plain reply. Clients never receive anything.
+func (b *Bridge) sendWithMeta(ctx context.Context, dialogID, text string, meta adminSendMeta) error {
 	target, err := b.adminTestTarget()
 	if err != nil {
 		return err
 	}
 	if target != "" {
-		original := dialogID
-		adminRequest := strings.TrimSpace(original) == target
-		if !adminRequest {
-			text = formatTestReply(original, b.dialogChannel(original), text)
+		original := strings.TrimSpace(dialogID)
+		if original == target {
+			if err := b.sendText(ctx, target, text); err != nil {
+				return err
+			}
+			b.logf("admin test mode: reply to admin request sent to admin dialog %s", target)
+			return nil
 		}
-		dialogID = target
-		if err := b.sendText(ctx, dialogID, text); err != nil {
+		msg := b.formatAdminCombined(original, text, meta)
+		if err := b.sendText(ctx, target, msg); err != nil {
 			return err
 		}
-		if adminRequest {
-			b.logf("admin test mode: reply to admin request sent to admin dialog %s", target)
-		} else {
-			b.logf("admin test mode: reply for dialog %s sent to admin dialog %s", original, target)
-		}
+		b.logf("admin test mode: combined question/answer/context for dialog %s sent to admin dialog %s", original, target)
 		return nil
 	}
 	return b.sendText(ctx, dialogID, text)

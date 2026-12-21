@@ -1,0 +1,68 @@
+{
+  "dialog_id": "chat1156807",
+  "user_id": "555695",
+  "state": "idle",
+  "draft": {
+    "id": "draft-6",
+    "created_at": "2026-12-21T14:47:58.4492828+03:00",
+    "parts": [
+      {
+        "id": "p6-1",
+        "index": 1,
+        "question": "Не подходит",
+        "text": "Совместимость проверяю по номеру детали, данным донора и карточке товара. Пришлите номер детали или марку, модель и год автомобиля — сверю по карточке; окончательно проверяйте номер перед установкой.",
+        "source": "history",
+        "status": "sent",
+        "sent_at": "2026-12-21T14:48:59.0813868+03:00",
+        "covers": [
+          "20019021"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 6,
+  "last_message_at": "2026-12-21T14:47:58.3877662+03:00",
+  "updated_at": "2026-12-21T14:48:59.17204+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

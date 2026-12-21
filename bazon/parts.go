@@ -109,6 +109,11 @@ type partSession struct {
 	Side       sideKind
 	Axis       axisKind
 	Candidates []partCandidate
+	// Current is the first shown position (or the position resolved by its
+	// article). Its donor is preferred for follow-up questions about another
+	// part of the same car.
+	Current    partCandidate
+	HasCurrent bool
 }
 
 type partSpec struct {
@@ -124,12 +129,13 @@ type partnameInfo struct {
 }
 
 type donorInfo struct {
-	ID     int    `json:"id"`
-	Number string `json:"number"`
-	Mark   string `json:"mark"`
-	Model  string `json:"model"`
-	Year   string `json:"year"`
-	Status string `json:"status"`
+	ID           int      `json:"id"`
+	Number       string   `json:"number"`
+	Mark         string   `json:"mark"`
+	Model        string   `json:"model"`
+	Year         string   `json:"year"`
+	Status       string   `json:"status"`
+	PicturesURLs []string `json:"pictures_urls"`
 }
 
 type partCandidate struct {
@@ -178,22 +184,35 @@ type productChars struct {
 	CharsPart partChars `json:"chars_part"`
 }
 
+type storageStock struct {
+	StorageID      int     `json:"storage_id"`
+	Amount         float64 `json:"amount"`
+	Reserved       float64 `json:"reserved"`
+	MovingAmount   float64 `json:"moving_amount"`
+	MovingReserved float64 `json:"moving_reserved"`
+}
+
 type productInfo struct {
-	ID           int          `json:"id"`
-	Name         string       `json:"name"`
-	Used         strField     `json:"used"`
-	Price        *float64     `json:"price"`
-	Amount       *int         `json:"amount"`
-	Reserved     *int         `json:"reserved"`
-	InStorages   strField     `json:"in_storages"`
-	PicturesURLs []string     `json:"pictures_urls"`
-	Chars        productChars `json:"chars"`
+	ID           int            `json:"id"`
+	Name         string         `json:"name"`
+	Used         strField       `json:"used"`
+	Price        *float64       `json:"price"`
+	Amount       *int           `json:"amount"`
+	Reserved     *int           `json:"reserved"`
+	InStorages   strField       `json:"in_storages"`
+	ByStorages   []storageStock `json:"by_storages"`
+	PicturesURLs []string       `json:"pictures_urls"`
+	Chars        productChars   `json:"chars"`
 }
 
 var (
 	donorCueRe   = regexp.MustCompile(`(?i)(?:донор[а-яё]*|разборк[а-яё]*|кузов[а-яё]*)[^0-9a-zа-яё]{0,6}([0-9a-zа-яё-]*\d[0-9a-zа-яё-]*)`)
 	partYearRe   = regexp.MustCompile(`\b(?:19[5-9]\d|20[0-3]\d)\b`)
 	steerWheelRe = regexp.MustCompile(`(?:прав|лев)[а-я]*\s+рул[а-я]*`)
+	// partArticleRe matches manufacturer part numbers such as 81110-33A70,
+	// 8K0941005 or 06A103351. A hyphen, slash or a letter group is required so
+	// years, prices and donor numbers are not mistaken for articles.
+	partArticleRe = regexp.MustCompile(`(?i)\b(?:\d{3,6}[-/][0-9a-z]{2,8}(?:[-/][0-9a-z]{1,8})?|\d{2,6}[a-z]{1,4}\d{2,8})\b`)
 )
 
 var partStopwords = func() map[string]struct{} {
@@ -329,14 +348,28 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 	// 1b. Follow-up photo requests ("все фото", "ещё фото") continue from the
 	// identified cards already shown for this dialog. They never re-run the
 	// donor/product lookup and never invent photos when no card was identified.
-	if photoReq != PhotoRequestNone && (sess.PhotoFollowupOnly || isPhotoContinuationText(tokens)) {
+	donorPhotoRequest := isDonorPhotoText(tokens)
+	if photoReq != PhotoRequestNone && (sess.PhotoFollowupOnly || isPhotoContinuationText(tokens) || donorPhotoRequest) {
 		if snap != nil && len(snap.Candidates) > 0 {
 			return s.photoContinuationOutcome(snap, photoReq), true
+		}
+		if donorPhotoRequest && snap != nil {
+			if photos := collectDonorPhotos(snap.Donors, 0); len(photos) > 0 {
+				return Outcome{
+					Handled: true, Method: "photos",
+					Reply:  "Фото автомобиля прикрепляю к сообщению.",
+					Photos: photos,
+				}, true
+			}
+			return Outcome{
+				Handled: true, Method: "photos",
+				Reply: "У этого автомобиля нет доступных фото.",
+			}, true
 		}
 		if photoReq == PhotoRequestAll || photoReq == PhotoRequestMore {
 			return Outcome{
 				Handled: true, Method: "photos",
-				Reply:       "Не удалось определить карточку товара для подбора фото. Уточните, пожалуйста, деталь и автомобиль или номер донора.",
+				Reply:       "Не удалось определить карточку товара для подбора фото. Уточните, пожалуйста, автомобиль и нужную деталь.",
 				NeedsAdmin:  true,
 				AdminReason: "no identified Bazon card for photo request",
 			}, true
@@ -345,6 +378,7 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 
 	// 2. Parse the part/donor request.
 	donorNumber := extractDonorNumber(text)
+	article := extractPartArticle(text)
 	side := extractSide(norm)
 	axis := extractAxis(norm)
 	year := extractYear(norm)
@@ -402,16 +436,40 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 			if isHTTPStatus(err, 404) {
 				return Outcome{
 					Handled: true, Method: "getCarsrc",
-					Reply: fmt.Sprintf("Донор с номером %s не найден в базе Bazon. Проверьте, пожалуйста, номер донора.", donorNumber),
+					Reply: fmt.Sprintf("Автомобиль с номером %s не найден в базе Bazon. Проверьте, пожалуйста, номер автомобиля.", donorNumber),
 				}, true
 			}
 			return Outcome{
 				Handled: true, Method: "getCarsrc",
-				Reply: "Не удалось проверить данные донора в Bazon. Попробуйте, пожалуйста, позже.",
+				Reply: "Не удалось проверить данные автомобиля в Bazon. Попробуйте, пожалуйста, позже.",
 				Err:   err,
 			}, true
 		}
 		donors = []donorInfo{d}
+	case article != "":
+		// A manufacturer part number identifies the exact product card and
+		// therefore the donor car; the rest of the request is checked against
+		// that donor (for example "есть ли права" after a left headlight).
+		d, err := s.findDonorByArticle(ctx, sess, article)
+		if err != nil {
+			if isHTTPStatus(err, 404) {
+				return Outcome{
+					Handled: true, Method: "getProducts",
+					Reply: fmt.Sprintf("По номеру %s позиция в базе Bazon не нашлась. Проверьте, пожалуйста, номер детали.", article),
+				}, true
+			}
+			return Outcome{
+				Handled: true, Method: "getProducts",
+				Reply: "Не удалось проверить номер детали в Bazon. Попробуйте, пожалуйста, позже.",
+				Err:   err,
+			}, true
+		}
+		donors = []donorInfo{d}
+	case snap != nil && snap.HasCurrent && snap.Current.Donor.Number != "" &&
+		(len(residual) == 0 || donorMatchesText(snap.Current.Donor, tokens)) &&
+		(year == "" || yearMatchesDonor(snap.Current.Donor, year)):
+		// Continue with the car of the position already shown/resolved.
+		donors = []donorInfo{snap.Current.Donor}
 	case snap != nil && len(snap.Donors) > 0 &&
 		(len(residual) == 0 || donorMatchesText(snap.Donors[0], tokens)) &&
 		(year == "" || yearMatchesDonor(snap.Donors[0], year)):
@@ -420,21 +478,21 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 		if len(residual) == 0 && year == "" {
 			return Outcome{
 				Handled: true,
-				Reply:   "Укажите, пожалуйста, марку, модель и год автомобиля или номер донора — проверю наличие по базе.",
+				Reply:   "Укажите, пожалуйста, марку, модель и год автомобиля или его номер с разборки — проверю наличие по базе.",
 			}, true
 		}
 		found, err := s.findDonorsByText(ctx, sess, tokens, year)
 		if err != nil {
 			return Outcome{
 				Handled: true, Method: "getCarsrcs",
-				Reply: "Не удалось проверить данные доноров в Bazon. Попробуйте, пожалуйста, позже.",
+				Reply: "Не удалось проверить данные автомобилей в Bazon. Попробуйте, пожалуйста, позже.",
 				Err:   err,
 			}, true
 		}
 		if len(found) == 0 {
 			return Outcome{
 				Handled: true, Method: "getCarsrcs",
-				Reply: "Не нашлось подходящего автомобиля-донора по указанным данным. Уточните, пожалуйста, номер донора или марку, модель и год.",
+				Reply: "Не нашлось подходящего автомобиля по указанным данным. Уточните, пожалуйста, номер автомобиля или марку, модель и год.",
 			}, true
 		}
 		donors = found
@@ -493,7 +551,13 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 	needsAdmin := false
 	adminReason := ""
 	if len(shown) == 0 {
-		reply = fmt.Sprintf("По вашему запросу (%s) свободных в наличии позиций сейчас нет. Могу проверить другую сторону, другую деталь или другого донора.", desc)
+		reply = fmt.Sprintf("По вашему запросу (%s) свободных в наличии сейчас нет. Могу проверить другую сторону или другую деталь.", desc)
+		if photoReq != PhotoRequestNone {
+			if donorPhotos := collectDonorPhotos(donors, 0); len(donorPhotos) > 0 {
+				photos = donorPhotos
+				reply = fmt.Sprintf("По вашему запросу (%s) свободных в наличии сейчас нет. Фото автомобиля прикрепляю к сообщению.", desc)
+			}
+		}
 	} else {
 		collectAll := photoReq == PhotoRequestAll || photoReq == PhotoRequestMore
 		var unidentified bool
@@ -507,13 +571,23 @@ func (s *Service) handleParts(ctx context.Context, sess Session, text string) (O
 		reply = formatPartOptionsReply(desc, shown, total, photos)
 	}
 
-	s.savePartSession(key, &partSession{
+	ps := &partSession{
 		Donors:     append([]donorInfo(nil), donors...),
 		Part:       spec,
 		Side:       reqSide,
 		Axis:       reqAxis,
 		Candidates: append([]partCandidate(nil), shown...),
-	})
+	}
+	if len(shown) > 0 {
+		ps.Current = shown[0]
+		ps.HasCurrent = true
+	} else if snap != nil && snap.HasCurrent {
+		// Keep the previously identified position so a photo request or a
+		// follow-up still knows the donor car.
+		ps.Current = snap.Current
+		ps.HasCurrent = true
+	}
+	s.savePartSession(key, ps)
 	out := Outcome{
 		Handled: true, Reply: reply, Photos: photos, Method: "getProducts",
 		NeedsAdmin: needsAdmin, AdminReason: adminReason,
@@ -628,6 +702,44 @@ func (s *Service) findDonorByNumber(ctx context.Context, sess Session, number st
 	return env.Carsrc, nil
 }
 
+// findDonorByArticle resolves a manufacturer part number (mfrnumber) through
+// getProducts with the documented search_by_part_number filter, then reads the
+// donor card of the found product. That lets a follow-up about another part
+// ("есть ли права") use the donor of the current part instead of scanning
+// donors by vehicle text.
+func (s *Service) findDonorByArticle(ctx context.Context, sess Session, article string) (donorInfo, error) {
+	article = strings.TrimSpace(article)
+	if article == "" {
+		return donorInfo{}, &APIError{StatusCode: 404, Method: "getProducts", Message: "article is empty"}
+	}
+	params := map[string]any{
+		"category_id":           partsCategoryID,
+		"search_by_part_number": article,
+		"with":                  []string{"chars_full"},
+		"limit":                 partsPageLimit,
+		"offset":                0,
+	}
+	raw, err := s.client.Read(ctx, sess, "getProducts", params)
+	if err != nil {
+		return donorInfo{}, err
+	}
+	var env struct {
+		Found    int           `json:"found"`
+		Products []productInfo `json:"products"`
+	}
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return donorInfo{}, fmt.Errorf("getProducts: decode response: %w", err)
+	}
+	for _, p := range env.Products {
+		number := strings.TrimSpace(string(p.Chars.CharsPart.Carsrc))
+		if number == "" {
+			continue
+		}
+		return s.findDonorByNumber(ctx, sess, number)
+	}
+	return donorInfo{}, &APIError{StatusCode: 404, Method: "getProducts", Message: "article not found"}
+}
+
 func (s *Service) findDonorsByText(ctx context.Context, sess Session, tokens []string, year string) ([]donorInfo, error) {
 	var matches []donorInfo
 	offset := 0
@@ -712,6 +824,16 @@ func extractDonorNumber(text string) string {
 		return ""
 	}
 	return strings.Trim(strings.TrimSpace(m[1]), "-")
+}
+
+// extractPartArticle returns a manufacturer part number from the original
+// message (hyphens are meaningful and are stripped by normalizeWords).
+func extractPartArticle(norm string) string {
+	m := partArticleRe.FindString(norm)
+	if m == "" {
+		return ""
+	}
+	return strings.ToUpper(strings.TrimSpace(m))
 }
 
 func extractYear(norm string) string {
@@ -1362,7 +1484,7 @@ func formatCandidate(c partCandidate) string {
 	parts := []string{productDisplayName(p)}
 	donor := donorNumberFor(c)
 	if donor != "" {
-		parts = append(parts, "донор "+donor)
+		parts = append(parts, "авто №"+donor)
 	}
 	if cond := strings.TrimSpace(string(p.Chars.Condition)); cond != "" {
 		parts = append(parts, "состояние: "+truncateRunes(cond, 80))
@@ -1421,28 +1543,38 @@ func describePartRequest(spec partSpec, donors []donorInfo, side sideKind, axis 
 		for _, d := range donors {
 			labels = append(labels, formatDonor(d))
 		}
-		parts = append(parts, "донор: "+strings.Join(labels, ", "))
+		parts = append(parts, "автомобиль: "+strings.Join(labels, ", "))
 	}
 	return strings.Join(parts, "; ")
 }
 
+// formatDonor renders a donor car for a customer without internal jargon:
+// the car model/year come first and the internal number is only a short
+// reference in parentheses.
 func formatDonor(d donorInfo) string {
-	label := strings.TrimSpace(d.Number)
-	if label == "" {
-		label = fmt.Sprintf("#%d", d.ID)
-	}
 	car := strings.TrimSpace(strings.TrimSpace(d.Mark) + " " + strings.TrimSpace(d.Model))
 	year := strings.TrimSpace(d.Year)
-	if car != "" && year != "" {
-		return label + " (" + car + ", " + year + ")"
+	label := strings.TrimSpace(d.Number)
+	if label == "" && d.ID > 0 {
+		label = fmt.Sprintf("#%d", d.ID)
 	}
-	if car != "" {
-		return label + " (" + car + ")"
+	switch {
+	case car != "" && year != "" && label != "":
+		return car + ", " + year + " (№" + label + ")"
+	case car != "" && label != "":
+		return car + " (№" + label + ")"
+	case car != "" && year != "":
+		return car + ", " + year
+	case car != "":
+		return car
+	case year != "" && label != "":
+		return year + " (№" + label + ")"
+	case year != "":
+		return year
+	case label != "":
+		return "№" + label
 	}
-	if year != "" {
-		return label + " (" + year + ")"
-	}
-	return label
+	return "без номера"
 }
 
 func partSpecLabel(spec partSpec) string {
@@ -1507,6 +1639,67 @@ func productCardIdentified(p productInfo) bool {
 		strings.TrimSpace(string(p.Chars.CharsPart.PartnameName)) != ""
 }
 
+// collectDonorPhotos returns validated photo URLs from identified donor car
+// cards. limit <= 0 means no limit. Cards without a number and id are not
+// identified and their URLs are never guessed or sent.
+func collectDonorPhotos(donors []donorInfo, limit int) []string {
+	var out []string
+	seen := make(map[string]struct{})
+	for _, d := range donors {
+		if d.ID <= 0 && strings.TrimSpace(d.Number) == "" {
+			continue
+		}
+		for _, raw := range d.PicturesURLs {
+			u := strings.TrimSpace(raw)
+			if u == "" || !isHTTPURL(u) {
+				continue
+			}
+			if _, dup := seen[u]; dup {
+				continue
+			}
+			seen[u] = struct{}{}
+			out = append(out, u)
+			if limit > 0 && len(out) >= limit {
+				return out
+			}
+		}
+	}
+	return out
+}
+
+// isDonorPhotoText reports whether a message asks for photos of the donor car
+// itself ("покажи фото донора", "фото автомобиля") and nothing else.
+func isDonorPhotoText(tokens []string) bool {
+	if len(tokens) == 0 {
+		return false
+	}
+	allow := map[string]struct{}{
+		"все": {}, "еще": {}, "фото": {}, "фотки": {}, "фотографию": {}, "фотографии": {}, "фотография": {},
+		"картинку": {}, "картинки": {}, "изображения": {}, "изображение": {}, "снимки": {}, "снимок": {},
+		"покажи": {}, "покажите": {}, "дай": {}, "дайте": {}, "пришли": {}, "пришлите": {},
+		"скинь": {}, "скиньте": {}, "можно": {}, "а": {}, "ну": {}, "и": {}, "его": {}, "ее": {},
+		"хочу": {}, "увидеть": {}, "посмотреть": {}, "пожалуйста": {}, "этого": {},
+		"донор": {}, "донора": {}, "донору": {}, "доноре": {}, "авто": {}, "автомобиль": {},
+		"автомобиля": {}, "автомобилю": {}, "машина": {}, "машины": {}, "машину": {},
+	}
+	hasPhoto := false
+	hasCar := false
+	for _, t := range tokens {
+		if _, ok := allow[t]; !ok {
+			return false
+		}
+		switch t {
+		case "фото", "фотки", "фотографию", "фотографии", "фотография", "картинку", "картинки",
+			"изображения", "изображение", "снимки", "снимок":
+			hasPhoto = true
+		case "донор", "донора", "донору", "доноре", "авто", "автомобиль", "автомобиля", "автомобилю",
+			"машина", "машины", "машину":
+			hasCar = true
+		}
+	}
+	return hasPhoto && hasCar
+}
+
 // isPhotoContinuationText reports whether a message contains only a photo
 // request plus filler words and no new part/donor descriptors.
 func isPhotoContinuationText(tokens []string) bool {
@@ -1541,11 +1734,19 @@ func isPhotoContinuationText(tokens []string) bool {
 // durable sent-photo journal and turns an empty remaining set into an honest
 // "no more photos" reply.
 func (s *Service) photoContinuationOutcome(snap *partSession, mode string) Outcome {
+	if snap == nil || len(snap.Candidates) == 0 {
+		if snap != nil {
+			if photos := collectDonorPhotos(snap.Donors, 0); len(photos) > 0 {
+				return Outcome{Handled: true, Method: "photos", Reply: "Фото автомобиля прикрепляю к сообщению.", Photos: photos}
+			}
+		}
+		return Outcome{Handled: true, Method: "photos", Reply: "У выбранных позиций нет доступных фото."}
+	}
 	photos, unidentified := collectPartPhotosChecked(snap.Candidates, true)
 	if unidentified {
 		return Outcome{
 			Handled: true, Method: "photos",
-			Reply:       "Не удалось определить карточку товара для подбора фото. Уточните, пожалуйста, деталь и автомобиль или номер донора.",
+			Reply:       "Не удалось определить карточку товара для подбора фото. Уточните, пожалуйста, деталь и автомобиль.",
 			NeedsAdmin:  true,
 			AdminReason: "Bazon card cannot be identified for photo attachment",
 		}

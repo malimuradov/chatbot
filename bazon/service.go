@@ -1,4 +1,4 @@
-package bazon
+﻿package bazon
 
 import (
 	"context"
@@ -19,6 +19,23 @@ const (
 	confirmMaxPending = 64
 )
 
+// ListingContext is the chat/listing context extracted by the bridge from the
+// real event's chat.description and chat.name. It is never invented: empty
+// fields mean the payload did not contain them. Avito source-post/chat links
+// are only carried as context; the Avito API is not connected yet.
+type ListingContext struct {
+	Title         string
+	Description   string
+	SourcePostURL string
+	ChatURL       string
+	Article       string
+	Price         string
+	City          string
+	Brand         string
+	Model         string
+	Year          string
+}
+
 // Message is one incoming customer message as seen by the connector.
 type Message struct {
 	UserID         string
@@ -32,6 +49,12 @@ type Message struct {
 	// configured photo-request wording and no new part/donor descriptors.
 	PhotoRequest      string
 	PhotoFollowupOnly bool
+	// AutoloadID is the numeric listing/autoload ID extracted by the bridge
+	// from the real event's chat.description. Empty means not present.
+	AutoloadID string
+	// Listing is the real listing/chat context (title, article, vehicle,
+	// price, source-post/chat links) extracted from the event payload.
+	Listing ListingContext
 }
 
 // Outcome is the connector's decision for one message.
@@ -80,6 +103,7 @@ type Service struct {
 	// dictionary, and the optional Avito listing resolver.
 	parts           map[string]*partSession
 	avito           AvitoResolver
+	adResolver      AdResolver
 	partnames       []partnameInfo
 	partnamesLoaded bool
 }
@@ -90,10 +114,11 @@ type Service struct {
 // dialogId, status, duration).
 func NewService(client *Client, _ Logger) *Service {
 	return &Service{
-		client:  client,
-		now:     time.Now,
-		newCode: randomCode,
-		pending: make(map[string]pendingAction),
+		client:     client,
+		now:        time.Now,
+		newCode:    randomCode,
+		pending:    make(map[string]pendingAction),
+		adResolver: noneAdResolver{},
 	}
 }
 
@@ -141,7 +166,23 @@ func (s *Service) Handle(ctx context.Context, msg Message) Outcome {
 		return s.write(ctx, sess, wi)
 	}
 
-	// 3. Parts/donor selection flow (uses real Bazon payloads only). Read
+	// 3. Listing/chat context from the real chat description: infer the item
+	// from the title/article/vehicle, find its Bazon product and donor, then
+	// offer donor-compatible parts that are still available. Only documented
+	// GET methods are used. The autoload resolver remains the fallback when
+	// the listing context cannot identify a product.
+	if out, ok := s.handleListing(ctx, sess, text, msg); ok {
+		return out
+	}
+
+	// 3b. Listing/autoload context from the real chat description. A resolved
+	// product is read with documented getProduct(with=chars); an unresolved ID
+	// is handed to the administrator without preparing a draft.
+	if out, ok := s.handleAutoload(ctx, sess, msg); ok {
+		return out
+	}
+
+	// 4. Parts/donor selection flow (uses real Bazon payloads only). Read
 	// intents are checked first so a generic data request never hits the
 	// part-name dictionary needlessly.
 	if _, isRead := detectReadIntent(text); !isRead {
@@ -150,7 +191,7 @@ func (s *Service) Handle(ctx context.Context, msg Message) Outcome {
 		}
 	}
 
-	// 4. Read intents become bounded context for the chatbot instead of a
+	// 5. Read intents become bounded context for the chatbot instead of a
 	// direct reply.
 	if ri, ok := detectReadIntent(text); ok {
 		if ri.Params == nil {

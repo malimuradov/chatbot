@@ -110,6 +110,7 @@ type DialogSession struct {
 	UpdatedAt     time.Time        `json:"updated_at,omitempty"`
 	LastDBQueries []DBQueryView    `json:"last_db_queries,omitempty"`
 	LastError     string           `json:"last_error,omitempty"`
+	AutoloadID    string           `json:"autoload_id,omitempty"`
 
 	draftCancel   context.CancelFunc `json:"-"`
 	sendCancel    context.CancelFunc `json:"-"`
@@ -519,14 +520,13 @@ func (e *Engine) HandleEvent(ctx context.Context, ev Event) error {
 		"text":       text,
 		"time":       now,
 	})
-	if err := e.bridge.forwardIncomingToAdmin(ctx, dialogID, userIDFor(ev), text); err != nil {
-		e.logf("admin test incoming copy failed for dialog %s: %v", dialogID, err)
-	}
-
 	// Extracted context: only real decoded event fields, plus the local
 	// answered-history window. History is displayed for the admin and is NOT
 	// transferred to POST /chat until the context-transfer option is chosen.
 	eventCtx := extractRequestContextFor(ev, e.masker, e.bridge.dialogChannel(dialogID))
+	if e.bridge.AdminTestMode {
+		e.bridge.rememberAdminIncoming(dialogID, userIDFor(ev), text, eventCtx)
+	}
 	historyCtx := e.history.AnsweredContext(dialogID, 20)
 	e.emitStep(dialogID, "context", "extracted request context from event payload (listing/ad fields are not invented)", map[string]any{
 		"event_context":            eventCtx,
@@ -549,6 +549,9 @@ func (e *Engine) HandleEvent(ctx context.Context, ev Event) error {
 	e.mu.Lock()
 	sess := e.getOrCreateLocked(dialogID)
 	sess.UserID = userIDFor(ev)
+	if id, _ := eventCtx["autoload_id"].(string); strings.TrimSpace(id) != "" {
+		sess.AutoloadID = strings.TrimSpace(id)
+	}
 	sess.Pending = append(sess.Pending, PendingMessage{
 		ID: msgID, MessageID: msg.ID, EventID: ev.EventID, Text: text, Time: now,
 	})
@@ -639,6 +642,7 @@ func (e *Engine) startDraftLocked(sess *DialogSession, now time.Time, hint strin
 	sess.draftCancel = cancel
 	msgs := append([]PendingMessage(nil), sess.Pending...)
 	userID := sess.UserID
+	autoloadID := sess.AutoloadID
 	e.saveLocked(sess)
 
 	e.emitStep(sess.DialogID, "drafting", fmt.Sprintf("draft generation started (generation %d, %d unanswered message(s), %d part(s) scheduled by timer)", gen, len(msgs), len(splitCombinedQuestions(msgs))), map[string]any{
@@ -648,7 +652,7 @@ func (e *Engine) startDraftLocked(sess *DialogSession, now time.Time, hint strin
 		"messages":   maskPending(msgs, e.masker),
 		"hint":       hint,
 	})
-	go e.generateDraft(ctx, sess.DialogID, userID, gen, msgs, hint, deadline)
+	go e.generateDraft(ctx, sess.DialogID, userID, gen, msgs, hint, deadline, autoloadID)
 }
 
 func maskPending(msgs []PendingMessage, m *Masker) []map[string]any {
@@ -822,6 +826,7 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 		partIDCopy := part.ID
 		partIndexCopy := part.Index
 		partSourceCopy := part.Source
+		partQuestionCopy := part.Question
 		textCopy := part.Text
 		dialogUserID := sess.UserID
 		e.saveLocked(sess)
@@ -831,7 +836,7 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 		e.mu.Unlock()
 		e.alertAdmin(ctx, AdminAlert{
 			Kind: "hard_blocked", DialogID: dialogID, Channel: channel, UserID: dialogUserID,
-			Source: partSourceCopy, Draft: textCopy, Violations: []rules.Violation{{
+			Source: partSourceCopy, Question: partQuestionCopy, Draft: textCopy, Violations: []rules.Violation{{
 				RuleID: "avito-link-policy", Severity: rules.BotSeverityHard, Type: "channel_policy",
 				Explanation: "В чате Авито разрешены только ссылки на avito.ru",
 				Detail:      "в тексте найдена ссылка на сторонний ресурс или домен",
@@ -849,6 +854,9 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 	photos := append([]string(nil), part.Photos...)
 	draftID := d.ID
 	partIndex := part.Index
+	question := part.Question
+	source := part.Source
+	userID := sess.UserID
 	// Hold cancels this context, aborting the in-flight API call.
 	sendCtx, partCancel := context.WithCancel(e.rootCtx)
 	sess.sendCancel = partCancel
@@ -862,7 +870,9 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 	sendErr := error(nil)
 	hasText := strings.TrimSpace(text) != ""
 	if hasText {
-		sendErr = e.bridge.send(sendCtx, dialogID, text)
+		sendErr = e.bridge.sendWithMeta(sendCtx, dialogID, text, adminSendMeta{
+			UserID: userID, Source: source, Question: question,
+		})
 	}
 	photoSent, photoFailed := 0, 0
 	if sendErr == nil && len(photos) > 0 {
@@ -976,7 +986,8 @@ func (e *Engine) sendDuePart(ctx context.Context, dialogID string, now time.Time
 			})
 			e.alertAdmin(ctx, AdminAlert{
 				Kind: "send_failed", DialogID: dialogID, Channel: channel,
-				UserID: sess.UserID, Source: partNow.Source, Draft: text, Err: sendErr.Error(),
+				UserID: sess.UserID, Source: partNow.Source, Question: question,
+				Draft: text, Err: sendErr.Error(),
 			})
 		}
 	}
@@ -1104,7 +1115,7 @@ func (e *Engine) finishSendingLocked(sess *DialogSession, now time.Time) {
 	e.emitStep(sess.DialogID, "state", "all parts sent; dialog idle", map[string]any{"state": StateIdle})
 }
 
-func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen int64, msgs []PendingMessage, hint string, deadline time.Time) {
+func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen int64, msgs []PendingMessage, hint string, deadline time.Time, autoloadID string) {
 	units := splitCombinedQuestions(msgs)
 	draftID := fmt.Sprintf("draft-%d", gen)
 	draft := &Draft{ID: draftID, CreatedAt: e.clock.Now(), Hint: hint, RulesChecked: true}
@@ -1134,7 +1145,7 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		e.emitStep(dialogID, "draft_question", fmt.Sprintf("POST /chat for question part %d/%d: %s", i+1, len(units), unit.Text), map[string]any{
 			"generation": gen, "index": i + 1, "question": unit.Text, "covers": unit.Covers, "channel": channel,
 		})
-		ans, err := e.bridge.answerWithHint(ctx, e.bridge.DB, userID, dialogID, channel, profile, unit.Text, hint)
+		ans, err := e.bridge.answerWithHintAutoload(ctx, e.bridge.DB, userID, dialogID, channel, profile, unit.Text, hint, autoloadID)
 		reply, source, terms := ans.Text, ans.Source, ans.Terms
 		if err != nil {
 			if ctx.Err() != nil {
@@ -1144,6 +1155,12 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 			return
 		}
 		if ctx.Err() != nil {
+			return
+		}
+		if ans.NeedsAdmin && strings.TrimSpace(reply) == "" {
+			// The product could not be determined from the autoload ID: do not
+			// prepare a draft automatically, show the administrator the reason.
+			e.handoffAdminWithoutDraft(ctx, dialogID, userID, channel, unit.Text, ans.AdminReason, gen)
 			return
 		}
 		reply = strings.TrimSpace(reply)
@@ -1227,7 +1244,8 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		})
 		e.alertAdmin(ctx, AdminAlert{
 			Kind: "too_many_parts", DialogID: dialogID, Channel: channel,
-			UserID: userID, Source: "draft", Draft: draftPlainText(draft),
+			UserID: userID, Source: "draft", Question: draftQuestionText(draft),
+			Draft: draftPlainText(draft),
 		})
 	}
 	if needsAdmin {
@@ -1236,7 +1254,8 @@ func (e *Engine) generateDraft(ctx context.Context, dialogID, userID string, gen
 		})
 		e.alertAdmin(ctx, AdminAlert{
 			Kind: "needs_admin", DialogID: dialogID, Channel: channel,
-			UserID: userID, Source: "bazon", Draft: draftPlainText(draft), Err: adminReason,
+			UserID: userID, Source: "bazon", Question: draftQuestionText(draft),
+			Draft: draftPlainText(draft), Err: adminReason,
 		})
 	}
 	if ctx.Err() != nil {
@@ -1291,6 +1310,40 @@ func draftPlainText(d *Draft) string {
 		}
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// draftQuestionText lists the client questions covered by a draft, keeping
+// their order and dropping repeats (photo batch parts repeat the same question).
+func draftQuestionText(d *Draft) string {
+	if d == nil {
+		return ""
+	}
+	seen := make(map[string]struct{}, len(d.Parts))
+	out := make([]string, 0, len(d.Parts))
+	for _, p := range d.Parts {
+		q := strings.TrimSpace(p.Question)
+		if q == "" {
+			continue
+		}
+		if _, dup := seen[q]; dup {
+			continue
+		}
+		seen[q] = struct{}{}
+		out = append(out, q)
+	}
+	return strings.Join(out, "\n")
+}
+
+// pendingQuestionText lists unanswered client messages for alerts emitted
+// before a draft exists (generation failure).
+func pendingQuestionText(pending []PendingMessage) string {
+	out := make([]string, 0, len(pending))
+	for _, p := range pending {
+		if q := strings.TrimSpace(p.Text); q != "" {
+			out = append(out, q)
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 func collectDraftViolations(parts []DraftPart) []rules.Violation {
@@ -1350,10 +1403,15 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 		e.emitStep(dialogID, "rules_check", fmt.Sprintf("part %d rule check error: %s", part.Index, err.Error()), map[string]any{
 			"index": part.Index, "question": part.Question, "violations": part.Violations, "blocked": true,
 		})
-		e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID, Source: part.Source, Err: err.Error()})
+		e.alertAdmin(ctx, AdminAlert{
+			Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID,
+			Source: part.Source, Question: part.Question, Draft: part.Text,
+			Err: err.Error(), Violations: []rules.Violation{v},
+		})
 		return
 	}
 	hard, _ := splitViolations(violations)
+	regenFailure := ""
 	if len(hard) > 0 {
 		// One automatic regeneration, exactly like the immediate path.
 		regen, regenErr := e.bridge.regenerateDraft(ctx, d, hard)
@@ -1366,19 +1424,25 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 			recheck, recheckErr := e.bridge.checkDraft(d)
 			if recheckErr != nil {
 				part.Photos = nil
-				part.Violations = append(violations, rules.Violation{
+				recheckViolation := rules.Violation{
 					RuleID: "rule-check-error", Severity: rules.BotSeverityHard, Type: "rule_error",
 					Explanation: "Повторная проверка правил не выполнена", Detail: e.masker.Mask(recheckErr.Error()),
-				})
+				}
+				part.Violations = append(append([]rules.Violation(nil), violations...), recheckViolation)
 				part.AutoBlocked = true
 				e.emitStep(dialogID, "rules_check", fmt.Sprintf("part %d regeneration rule check error", part.Index), map[string]any{
 					"index": part.Index, "question": part.Question, "violations": part.Violations, "blocked": true,
 				})
-				e.alertAdmin(ctx, AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID, Source: part.Source, Err: recheckErr.Error()})
+				e.alertAdmin(ctx, AdminAlert{
+					Kind: "rule_error", DialogID: dialogID, Channel: channel, UserID: userID,
+					Source: part.Source, Question: part.Question, Draft: part.Text,
+					Err: recheckErr.Error(), Violations: append([]rules.Violation(nil), part.Violations...),
+				})
 				return
 			}
 			violations = recheck
 		} else if regenErr != nil {
+			regenFailure = regenErr.Error()
 			e.emitStep(dialogID, "rules_check", fmt.Sprintf("part %d regeneration failed: %v", part.Index, regenErr), map[string]any{
 				"index": part.Index, "question": part.Question, "violations": violations, "blocked": true,
 			})
@@ -1393,12 +1457,14 @@ func (e *Engine) applyRulesToPart(ctx context.Context, dialogID, userID string, 
 	if len(hardNow) > 0 {
 		e.alertAdmin(ctx, AdminAlert{
 			Kind: "hard_blocked", DialogID: dialogID, Channel: channel,
-			UserID: userID, Source: part.Source, Draft: part.Text, Violations: violations,
+			UserID: userID, Source: part.Source, Question: part.Question,
+			Draft: part.Text, Violations: violations, Err: regenFailure,
 		})
 	} else if len(reviewNow) > 0 {
 		e.alertAdmin(ctx, AdminAlert{
 			Kind: "review_required", DialogID: dialogID, Channel: channel,
-			UserID: userID, Source: part.Source, Draft: part.Text, Violations: reviewNow,
+			UserID: userID, Source: part.Source, Question: part.Question,
+			Draft: part.Text, Violations: reviewNow,
 		})
 	}
 	blocked := len(hardNow) > 0 || len(reviewNow) > 0
@@ -1440,11 +1506,48 @@ func (e *Engine) applyDraftFailure(dialogID string, gen int64, draftID, errMsg s
 	sess.HoldReason = BlockGeneration
 	sess.Deadline = time.Time{}
 	sess.LastError = errMsg
+	question := pendingQuestionText(sess.Pending)
 	e.saveLocked(sess)
 	e.emitStep(dialogID, "draft_failed", "draft generation failed: "+errMsg, map[string]any{
 		"draft_id": draftID, "error": errMsg, "state": sess.State,
 	})
-	e.alertAdmin(context.Background(), AdminAlert{Kind: "rule_error", DialogID: dialogID, Channel: channelBitrix, UserID: sess.UserID, Err: errMsg})
+	e.alertAdmin(context.Background(), AdminAlert{
+		Kind: "rule_error", DialogID: dialogID, Channel: channelBitrix,
+		UserID: sess.UserID, Question: question, Err: errMsg,
+	})
+}
+
+// handoffAdminWithoutDraft holds the dialog for an administrator without
+// creating a draft. Used when the chat's autoload ID cannot be mapped to a
+// Bazon product card, so no automatic draft may be prepared.
+func (e *Engine) handoffAdminWithoutDraft(ctx context.Context, dialogID, userID, channel, question, reason string, gen int64) {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		reason = "товар по ID автозагрузки не определён"
+	}
+	e.mu.Lock()
+	sess := e.dialogs[dialogID]
+	if sess == nil || sess.Generation != gen {
+		e.mu.Unlock()
+		return
+	}
+	sess.draftCancel = nil
+	sess.Draft = nil
+	sess.State = StateHeld
+	sess.Held = true
+	sess.HoldReason = BlockNeedsAdmin
+	sess.Deadline = time.Time{}
+	sess.SendNow = false
+	sess.LastError = reason
+	e.saveLocked(sess)
+	e.mu.Unlock()
+	e.emitStep(dialogID, "needs_admin", "draft not prepared: "+reason, map[string]any{
+		"reason": reason, "blocked": true, "draft_prepared": false,
+	})
+	e.alertAdmin(ctx, AdminAlert{
+		Kind: "needs_admin", DialogID: dialogID, Channel: channel,
+		UserID: userID, Source: "bazon", Question: question, Err: reason,
+	})
 }
 
 func (e *Engine) applyDraft(ctx context.Context, dialogID string, gen int64, draft *Draft, deadline time.Time) {
@@ -2093,6 +2196,7 @@ type DialogView struct {
 	HistoryContext   []HistoryView    `json:"history_context"`
 	LastDBQueries    []DBQueryView    `json:"last_db_queries,omitempty"`
 	LastError        string           `json:"last_error,omitempty"`
+	AutoloadID       string           `json:"autoload_id,omitempty"`
 }
 
 type DraftView struct {
@@ -2197,6 +2301,7 @@ func (e *Engine) viewLocked(sess *DialogSession, now time.Time) DialogView {
 		DelayOverride: sess.DelayOverride, EffectiveDelayS: int(e.delayLocked(sess) / time.Second),
 		Generation: sess.Generation, LastMessageAt: sess.LastMessageAt, UpdatedAt: sess.UpdatedAt,
 		LastDBQueries: append([]DBQueryView(nil), sess.LastDBQueries...), LastError: sess.LastError,
+		AutoloadID: sess.AutoloadID,
 	}
 	if sess.State == StateReady || sess.State == StateDrafting || sess.State == StateCollecting {
 		if !sess.Deadline.IsZero() {

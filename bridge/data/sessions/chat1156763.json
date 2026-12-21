@@ -1,0 +1,112 @@
+{
+  "dialog_id": "chat1156763",
+  "user_id": "421137",
+  "state": "idle",
+  "draft": {
+    "id": "draft-6",
+    "created_at": "2026-12-21T13:38:22.1508892+03:00",
+    "parts": [
+      {
+        "id": "p6-1",
+        "index": 1,
+        "question": "Здравствуйте! вмятины и царапины есть на крыле Поняла. Сможем подобрать мне левое крыло на х4 м?",
+        "text": "По вашему запросу (деталь: Крыло; сторона: левая; автомобиль: BMW 3, 2018-2022 (№05 BMW 3 G20)) нашлось несколько вариантов:\n1) Крыло BMW 3 G20 2018 перед. лев. 41008494439 (б/у), авто №05 BMW 3 G20, состояние: 50, цена 7 500 ₽, номер производителя 41008494439, производитель BMW\n2) Крыло BMW 3 G20 2018 перед. лев. 41008494439 (б/у), авто №05 BMW 3 G20, состояние: used, цена 10 300 ₽, номер производителя 41008494439, производитель BMW\n3) Крыло BMW 3 G20 2018 перед. лев. 41008494439 (б/у), авто №05 BMW 3 G20, состояние: used, цена 10 700 ₽, номер производителя 41008494439, производитель BMW\n4) Крыло BMW 3 G20 2018 перед. лев. 41008494439 (б/у), авто №05 BMW 3 G20, состояние: used, цена 10 700 ₽, номер производителя 41008494439, производитель BMW\n5) Крыло BMW 3 G20 2018 перед. лев. 41008494439 (б/у), авто №05 BMW 3 G20, состояние: used, цена 11 000 ₽, номер производителя 41008494439, производитель BMW\nПоказаны первые 5 из 25 подходящих позиций по цене.\nФото прикрепляю к сообщению.\nНапишите номер подходящего варианта (например, «1») — пришлю ссылку на объявление Авито для оформления.",
+        "source": "bazon",
+        "photos": [
+          "https://static.baz-on.ru/pub/c1884/productphoto/0015/38/0015_38_730.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0015/38/0015_38_731.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0011/09/0011_09_602.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0011/09/0011_09_603.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0006/50/0006_50_977.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0006/50/0006_50_978.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0011/32/0011_32_315.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0011/32/0011_32_316.jpg",
+          "https://static.baz-on.ru/pub/c1884/productphoto/0013/12/0013_12_811.jpg"
+        ],
+        "status": "sent",
+        "sent_at": "2026-12-21T13:39:25.0541165+03:00",
+        "covers": [
+          "20018157",
+          "20018167",
+          "20018169"
+        ]
+      },
+      {
+        "id": "p6-2",
+        "index": 2,
+        "question": "Здравствуйте! вмятины и царапины есть на крыле Поняла. Сможем подобрать мне левое крыло на х4 м?",
+        "text": "",
+        "source": "bazon",
+        "photos": [
+          "https://static.baz-on.ru/pub/c1884/productphoto/0013/12/0013_12_812.jpg"
+        ],
+        "status": "sent",
+        "sent_at": "2026-12-21T13:39:27.103283+03:00",
+        "covers": [
+          "20018157",
+          "20018167",
+          "20018169"
+        ]
+      },
+      {
+        "id": "p6-3",
+        "index": 3,
+        "question": "Живое без вмятин. Царапины перекрасим нет к сожалению спасибо",
+        "text": "Состояние указываю по карточке позиции: дефекты и замечания из карточки будут видны в ответе.",
+        "source": "standard:condition",
+        "status": "sent",
+        "sent_at": "2026-12-21T13:39:29.9594629+03:00",
+        "covers": [
+          "20018169",
+          "20018173",
+          "20018185"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 6,
+  "last_message_at": "2026-12-21T13:38:22.0781477+03:00",
+  "updated_at": "2026-12-21T13:39:30.0265606+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

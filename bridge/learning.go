@@ -63,6 +63,7 @@ type Learner struct {
 
 	mu         sync.Mutex
 	qa         []qaEntry
+	seen       map[string]struct{}
 	candidates map[string]struct{}
 }
 
@@ -78,9 +79,13 @@ func NewLearner(dir string, logger *log.Logger) (*Learner, error) {
 	l := &Learner{
 		dir:        dir,
 		log:        logger,
+		seen:       make(map[string]struct{}),
 		candidates: make(map[string]struct{}),
 	}
 	if err := l.loadTurns(); err != nil {
+		return nil, err
+	}
+	if err := l.loadCurated(); err != nil {
 		return nil, err
 	}
 	if err := l.loadCandidates(); err != nil {
@@ -134,10 +139,117 @@ func (l *Learner) addQA(t Turn) {
 	if len(st) == 0 {
 		return
 	}
-	l.qa = append(l.qa, qaEntry{question: q, stems: st, reply: strings.TrimSpace(t.Reply)})
+	reply := strings.TrimSpace(t.Reply)
+	if l.seen == nil {
+		l.seen = make(map[string]struct{})
+	}
+	key := q + "\x00" + normalizeText(reply)
+	if _, dup := l.seen[key]; dup {
+		return
+	}
+	l.seen[key] = struct{}{}
+	l.qa = append(l.qa, qaEntry{question: q, stems: st, reply: reply})
 	if len(l.qa) > learnedMaxEntries {
 		l.qa = l.qa[len(l.qa)-learnedMaxEntries:]
 	}
+}
+
+// loadCurated loads ready-made training data: learn/curated.jsonl and every
+// *.jsonl file under learn/training/. Each file may contain canonical
+// {"question":"...","answer":"..."} lines, Turn lines or role/text turns.
+// Missing files are not an error.
+func (l *Learner) loadCurated() error {
+	paths := []string{filepath.Join(l.dir, "curated.jsonl")}
+	more, err := filepath.Glob(filepath.Join(l.dir, "training", "*.jsonl"))
+	if err != nil {
+		return fmt.Errorf("scan training dir: %w", err)
+	}
+	sort.Strings(more)
+	paths = append(paths, more...)
+	for _, p := range paths {
+		n, err := l.loadTrainingFile(p)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			l.logf("training: loaded %d Q/A pairs from %s", n, filepath.Base(p))
+		}
+	}
+	return nil
+}
+
+func (l *Learner) loadTrainingFile(path string) (int, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("open training %s: %w", filepath.Base(path), err)
+	}
+	defer f.Close()
+
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), 4<<20)
+	pending := make(map[string]string)
+	loaded := 0
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		var rec historyRecord
+		if json.Unmarshal([]byte(line), &rec) != nil {
+			continue
+		}
+		q := firstNonEmpty(rec.Question, rec.Text, rec.Message)
+		a := firstNonEmpty(rec.Answer, rec.Reply)
+		if q != "" && a != "" {
+			before := len(l.qa)
+			l.addQA(Turn{
+				Time:     parseTime(rec.Time),
+				UserID:   rec.UserID,
+				DialogID: firstNonEmpty(rec.DialogID, rec.ChatID),
+				Text:     q,
+				Reply:    a,
+				Source:   "training",
+			})
+			if len(l.qa) > before {
+				loaded++
+			}
+			continue
+		}
+		if q == "" {
+			continue
+		}
+		key := firstNonEmpty(rec.DialogID, rec.ChatID)
+		role := strings.ToLower(strings.TrimSpace(rec.Role))
+		switch {
+		case role == "user" || role == "client" || role == "customer":
+			pending[key] = q
+		case role == "assistant" || role == "bot" || role == "operator" || (role == "" && rec.IsBot):
+			question := pending[key]
+			if question == "" {
+				continue
+			}
+			delete(pending, key)
+			before := len(l.qa)
+			l.addQA(Turn{
+				Time:     parseTime(rec.Time),
+				UserID:   rec.UserID,
+				DialogID: key,
+				Text:     question,
+				Reply:    q,
+				Source:   "training",
+			})
+			if len(l.qa) > before {
+				loaded++
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return loaded, fmt.Errorf("read training %s: %w", filepath.Base(path), err)
+	}
+	return loaded, nil
 }
 
 func (l *Learner) loadCandidates() error {

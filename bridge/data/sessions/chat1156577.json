@@ -1,0 +1,52 @@
+{
+  "dialog_id": "chat1156577",
+  "user_id": "9",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20017731",
+      "message_id": 20017731,
+      "event_id": 765,
+      "text": "!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nСпасибо за обращение в центр продаж б/у запчастей. \n\nНа основе Вашего обращения - присвоен номер №1203273 на перечисленные Вами детали.\nТел. Антон - Центр продаж БУ запчастей (AVITO) - Фара LED лэд светодиодная левая Skoda Octavia A7\n\n!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nАдрес: Долгопрудный, Транспортный проезд , 11. \nСсылка для навигатора: \n[URL]https://yandex.ru/navi/-/CHAlqB8g[/URL]\n\nГрафик работы: \nПн-Пт с 9:30 до 19:00\nСб-Вс с 10:00 до 19:00",
+      "time": "2026-12-21T12:39:46.4796669+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-3",
+    "created_at": "2026-12-21T12:41:54.1518365+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "rules_checked": true,
+    "error": "part 8: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 3,
+  "last_message_at": "2026-12-21T12:39:46.4796669+03:00",
+  "updated_at": "2026-12-21T12:41:54.1518365+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 8: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+}

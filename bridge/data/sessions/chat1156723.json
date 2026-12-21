@@ -1,0 +1,119 @@
+{
+  "dialog_id": "chat1156723",
+  "user_id": "7",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20017169",
+      "message_id": 20017169,
+      "event_id": 587,
+      "text": "Актуально",
+      "time": "2026-12-21T12:11:32.1193088+03:00"
+    },
+    {
+      "id": "20017245",
+      "message_id": 20017245,
+      "event_id": 603,
+      "text": "В наличии",
+      "time": "2026-12-21T12:14:29.2178628+03:00"
+    },
+    {
+      "id": "20017381",
+      "message_id": 20017381,
+      "event_id": 647,
+      "text": "Счет сможете выставить?",
+      "time": "2026-12-21T12:21:21.4185305+03:00"
+    },
+    {
+      "id": "20017385",
+      "message_id": 20017385,
+      "event_id": 651,
+      "text": "Что еще есть из переда и левая сторона",
+      "time": "2026-12-21T12:21:36.3460293+03:00"
+    },
+    {
+      "id": "20017407",
+      "message_id": 20017407,
+      "event_id": 673,
+      "text": "Может есть",
+      "time": "2026-12-21T12:22:14.2430519+03:00"
+    },
+    {
+      "id": "20017411",
+      "message_id": 20017411,
+      "event_id": 675,
+      "text": "Подкрылок?",
+      "time": "2026-12-21T12:22:20.7376787+03:00"
+    },
+    {
+      "id": "20018665",
+      "message_id": 20018665,
+      "event_id": 923,
+      "text": "хорошо",
+      "time": "2026-12-21T14:24:09.3147403+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-1",
+    "created_at": "2026-12-21T12:13:23.5419676+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "stale": true,
+    "rules_checked": true,
+    "error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 1,
+  "last_message_at": "2026-12-21T14:24:09.3147403+03:00",
+  "updated_at": "2026-12-21T14:24:09.3559951+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 1: chat: Post \"http://127.0.0.1:18080/chat\": EOF"
+}

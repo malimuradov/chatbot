@@ -1,0 +1,177 @@
+{
+  "dialog_id": "chat1156615",
+  "user_id": "560513",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20015195",
+      "message_id": 20015195,
+      "event_id": 321,
+      "text": "Здравствуйте. Деталь рабочая?",
+      "time": "2026-12-21T10:10:51.3393283+03:00"
+    },
+    {
+      "id": "20015427",
+      "message_id": 20015427,
+      "event_id": 353,
+      "text": "добрый день!\nда рабочая",
+      "time": "2026-12-21T10:10:52.363586+03:00"
+    },
+    {
+      "id": "20015531",
+      "message_id": 20015531,
+      "event_id": 359,
+      "text": "!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nСпасибо за обращение в центр продаж б/у запчастей. \n\nНа основе Вашего обращения - присвоен номер №1203319 на перечисленные Вами детали.\nТел. Алексей - Центр продаж БУ запчастей (AVITO) - Дневной ходовой огонь передний правый Omoda C5\n\n!!!ПРИ САМОВЫВОЗЕ ОПЛАТА ТОЛЬКО НАЛИЧНЫМИ!!!\n\nАдрес: Долгопрудный, Транспортный проезд , 11. \nСсылка для навигатора: \n[URL]https://yandex.ru/navi/-/CHAlqB8g[/URL]\n\nГрафик работы: \nПн-Пт с 9:30 до 19:00\nСб-Вс с 10:00 до 19:00",
+      "time": "2026-12-21T10:42:04.1255821+03:00"
+    },
+    {
+      "id": "20015707",
+      "message_id": 20015707,
+      "event_id": 373,
+      "text": "Номер соответствует?",
+      "time": "2026-12-21T10:42:05.1007379+03:00"
+    },
+    {
+      "id": "20015733",
+      "message_id": 20015733,
+      "event_id": 375,
+      "text": "да конечно",
+      "time": "2026-12-21T10:42:05.2078285+03:00"
+    },
+    {
+      "id": "20016215",
+      "message_id": 20016215,
+      "event_id": 431,
+      "text": "Нужно в Пензу отправить Сдэк",
+      "time": "2026-12-21T11:00:34.8603325+03:00"
+    },
+    {
+      "id": "20016217",
+      "message_id": 20016217,
+      "event_id": 433,
+      "text": "Куда перевести?",
+      "time": "2026-12-21T11:00:48.2017717+03:00"
+    },
+    {
+      "id": "20016255",
+      "message_id": 20016255,
+      "event_id": 439,
+      "text": "напишите вашMaкcv",
+      "time": "2026-12-21T11:05:04.6466219+03:00"
+    },
+    {
+      "id": "20016649",
+      "message_id": 20016649,
+      "event_id": 507,
+      "text": "89991109486",
+      "time": "2026-12-21T11:31:55.0252031+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-2",
+    "created_at": "2026-12-21T10:10:52.5823723+03:00",
+    "parts": [
+      {
+        "id": "p2-1",
+        "index": 1,
+        "question": "Здравствуйте. Деталь рабочая?",
+        "text": "Уточните, пожалуйста, какая именно деталь нужна: Рабочий тормозной цилиндр, Рабочий цилиндр сцепления, Цилиндр сцепления рабочий.",
+        "source": "bazon",
+        "status": "pending",
+        "covers": [
+          "20015195"
+        ]
+      },
+      {
+        "id": "p2-2",
+        "index": 2,
+        "question": "добрый день!",
+        "text": "добрый день! сроки и стоимсть доставки вы можете рассчитать на сайте ТК оплата на карту клиента сбербанка",
+        "source": "history",
+        "status": "pending",
+        "covers": [
+          "20015427"
+        ]
+      },
+      {
+        "id": "p2-3",
+        "index": 3,
+        "question": "да рабочая",
+        "text": "Уточните, пожалуйста, какая именно деталь нужна: Рабочий тормозной цилиндр, Рабочий цилиндр сцепления, Цилиндр сцепления рабочий.",
+        "source": "bazon",
+        "status": "pending",
+        "covers": [
+          "20015427"
+        ]
+      }
+    ],
+    "auto_send_blocked": true,
+    "block_reason": "stale_new_messages",
+    "stale": true,
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "admin_hold",
+  "generation": 2,
+  "last_message_at": "2026-12-21T11:31:55.0252031+03:00",
+  "updated_at": "2026-12-21T11:31:55.1022828+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

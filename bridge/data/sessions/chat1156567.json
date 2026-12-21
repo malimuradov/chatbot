@@ -1,0 +1,74 @@
+{
+  "dialog_id": "chat1156567",
+  "user_id": "9",
+  "state": "idle",
+  "draft": {
+    "id": "draft-5",
+    "created_at": "2026-12-21T01:04:09.1669683+03:00",
+    "parts": [
+      {
+        "id": "p5-1",
+        "index": 1,
+        "question": "Здравствуйте",
+        "text": "Здравствуйте! Помогу подобрать запчасть с разборки. Напишите марку, модель и год автомобиля или номер донора, какая деталь нужна и сторона — левая или правая.",
+        "source": "standard:greeting",
+        "status": "sent",
+        "sent_at": "2026-12-21T01:05:09.0818627+03:00",
+        "covers": [
+          "20014437"
+        ]
+      },
+      {
+        "id": "p5-2",
+        "index": 2,
+        "question": "Нет не подходит",
+        "text": "Совместимость проверяю по номеру детали, данным донора и карточке товара. Пришлите номер детали или марку, модель и год автомобиля — сверю по карточке; окончательно проверяйте номер перед установкой.",
+        "source": "standard:compatibility",
+        "status": "sent",
+        "sent_at": "2026-12-21T01:05:11.4898152+03:00",
+        "covers": [
+          "20014437"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 5,
+  "last_message_at": "2026-12-21T01:04:08.4215029+03:00",
+  "updated_at": "2026-12-21T01:05:11.6791723+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

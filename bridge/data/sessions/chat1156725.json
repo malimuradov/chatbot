@@ -1,0 +1,63 @@
+{
+  "dialog_id": "chat1156725",
+  "user_id": "7",
+  "state": "idle",
+  "draft": {
+    "id": "draft-3",
+    "created_at": "2026-12-21T12:32:35.1908183+03:00",
+    "parts": [
+      {
+        "id": "p3-1",
+        "index": 1,
+        "question": "Здравствуйте!",
+        "text": "Здравствуйте! Помогу подобрать запчасть с разборки. Напишите марку, модель и год автомобиля или его номер с разборки, нужную деталь и сторону.",
+        "source": "standard:greeting",
+        "status": "sent",
+        "sent_at": "2026-12-21T12:33:36.0147696+03:00",
+        "covers": [
+          "20017559"
+        ]
+      },
+      {
+        "id": "p3-2",
+        "index": 2,
+        "question": "черный с завода на молдинге есть повреждение",
+        "text": "Уточните, пожалуйста, какая именно деталь нужна: Молдинг кузова, Молдинг бампера, Молдинг двери, Молдинг капота, Молдинг крыши.",
+        "source": "bazon",
+        "status": "sent",
+        "sent_at": "2026-12-21T12:33:38.7446937+03:00",
+        "covers": [
+          "20017559",
+          "20017561"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 3,
+  "last_message_at": "2026-12-21T12:32:35.0932558+03:00",
+  "updated_at": "2026-12-21T12:33:38.7918889+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

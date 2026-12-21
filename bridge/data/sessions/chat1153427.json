@@ -1,0 +1,92 @@
+{
+  "dialog_id": "chat1153427",
+  "user_id": "7",
+  "state": "idle",
+  "draft": {
+    "id": "draft-8",
+    "created_at": "2026-12-21T15:05:00.9534204+03:00",
+    "parts": [
+      {
+        "id": "p8-1",
+        "index": 1,
+        "question": "почему отменить?",
+        "text": "добрый день! мытищи центральная улица дом 12 адрес для навигатора",
+        "source": "history",
+        "status": "sent",
+        "sent_at": "2026-12-21T15:06:01.6651149+03:00",
+        "covers": [
+          "20019205"
+        ]
+      },
+      {
+        "id": "p8-2",
+        "index": 2,
+        "question": "что случилось ?",
+        "text": "Я не нашёл ответа на этот вопрос в документации.\n\nВ документации нет ответа. Могу передать вас человеку.",
+        "source": "chatbot",
+        "status": "sent",
+        "sent_at": "2026-12-21T15:06:04.1923613+03:00",
+        "covers": [
+          "20019205"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 8,
+  "last_message_at": "2026-12-21T15:05:00.8892884+03:00",
+  "updated_at": "2026-12-21T15:06:04.2335524+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "dialog_id": "chat1156559",
+  "user_id": "9",
+  "state": "held",
+  "pending": [
+    {
+      "id": "20014005",
+      "message_id": 20014005,
+      "event_id": 185,
+      "text": "Здравствуйте, можно видео? Куд и как ставится?",
+      "time": "2026-12-21T00:46:18.8387087+03:00"
+    },
+    {
+      "id": "20014021",
+      "message_id": 20014021,
+      "event_id": 191,
+      "text": "Запрос выше",
+      "time": "2026-12-21T00:46:19.0801441+03:00"
+    },
+    {
+      "id": "20014189",
+      "message_id": 20014189,
+      "event_id": 199,
+      "text": "ставиться на багажник",
+      "time": "2026-12-21T00:46:19.8255072+03:00"
+    },
+    {
+      "id": "20014191",
+      "message_id": 20014191,
+      "event_id": 201,
+      "text": "видео отправим утром",
+      "time": "2026-12-21T00:46:20.0405647+03:00"
+    },
+    {
+      "id": "20015233",
+      "message_id": 20015233,
+      "event_id": 333,
+      "text": "Видео пришлите пожалуйста",
+      "time": "2026-12-21T10:10:51.8063315+03:00"
+    },
+    {
+      "id": "20015239",
+      "message_id": 20015239,
+      "event_id": 335,
+      "text": "Нет макса",
+      "time": "2026-12-21T10:10:51.8840636+03:00"
+    },
+    {
+      "id": "20015341",
+      "message_id": 20015341,
+      "event_id": 341,
+      "text": "доброе утро",
+      "time": "2026-12-21T10:10:52.1356745+03:00"
+    },
+    {
+      "id": "20015343",
+      "message_id": 20015343,
+      "event_id": 343,
+      "text": "да конечно",
+      "time": "2026-12-21T10:10:52.2276171+03:00"
+    },
+    {
+      "id": "20018337",
+      "message_id": 20018337,
+      "event_id": 887,
+      "text": "Здравствуйте! Ранее было сформировано обращение №1203253. Уточните, пожалуйста, какое решение Вы приняли ?  Планируете ли Вы приехать? Также мы можем оформить Вам доставку по Москве и в регионы.",
+      "time": "2026-12-21T14:00:23.0315181+03:00"
+    },
+    {
+      "id": "20018443",
+      "message_id": 20018443,
+      "event_id": 911,
+      "text": "Вы мне не прислали видео как он крепится на дорестайлинг",
+      "time": "2026-12-21T14:06:17.4082806+03:00"
+    },
+    {
+      "id": "20018445",
+      "message_id": 20018445,
+      "event_id": 913,
+      "text": "Предполагаю он только с рестайлинга",
+      "time": "2026-12-21T14:06:37.3847734+03:00"
+    },
+    {
+      "id": "20018455",
+      "message_id": 20018455,
+      "event_id": 915,
+      "text": "20 год",
+      "time": "2026-12-21T14:06:45.9034634+03:00"
+    },
+    {
+      "id": "20018853",
+      "message_id": 20018853,
+      "event_id": 949,
+      "text": "а у нас нет видео как он крепиться",
+      "time": "2026-12-21T14:38:52.6078145+03:00"
+    },
+    {
+      "id": "20018855",
+      "message_id": 20018855,
+      "event_id": 951,
+      "text": "нам его к сожалению некуда закрепить",
+      "time": "2026-12-21T14:39:08.2767784+03:00"
+    },
+    {
+      "id": "20018863",
+      "message_id": 20018863,
+      "event_id": 953,
+      "text": "он на комплектацию Traveller",
+      "time": "2026-12-21T14:39:30.2607509+03:00"
+    }
+  ],
+  "draft": {
+    "id": "draft-4",
+    "created_at": "2026-12-21T00:48:53.1070543+03:00",
+    "parts": null,
+    "auto_send_blocked": true,
+    "block_reason": "generation_error",
+    "stale": true,
+    "rules_checked": true,
+    "error": "part 2: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "held": true,
+  "hold_reason": "generation_error",
+  "generation": 4,
+  "last_message_at": "2026-12-21T14:39:30.2607509+03:00",
+  "updated_at": "2026-12-21T14:39:30.3013647+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ],
+  "last_error": "part 2: chat: Post \"http://127.0.0.1:18080/chat\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+}

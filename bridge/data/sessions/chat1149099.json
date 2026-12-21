@@ -1,0 +1,62 @@
+{
+  "dialog_id": "chat1149099",
+  "user_id": "7",
+  "state": "idle",
+  "draft": {
+    "id": "draft-5",
+    "created_at": "2026-12-21T11:00:51.6229144+03:00",
+    "parts": [
+      {
+        "id": "p5-1",
+        "index": 1,
+        "question": "хорошо",
+        "text": "Извините, я не могу помочь с этим вопросом. Я консультирую только по запчастям, наличию, ценам и доставке.",
+        "source": "chatbot",
+        "status": "sent",
+        "sent_at": "2026-12-21T11:01:52.1307355+03:00",
+        "covers": [
+          "20016235"
+        ]
+      }
+    ],
+    "rules_checked": true
+  },
+  "deadline": "0001-01-01T00:00:00Z",
+  "next_send_at": "0001-01-01T00:00:00Z",
+  "next_deadline": "0001-01-01T00:00:00Z",
+  "generation": 5,
+  "last_message_at": "2026-12-21T11:00:51.5546833+03:00",
+  "updated_at": "2026-12-21T11:01:52.1707614+03:00",
+  "last_db_queries": [
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "path": "",
+      "result": "DB context disabled (DB_CONTEXT_PATH is not set)",
+      "duration_ms": 0
+    }
+  ]
+}
